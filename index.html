@@ -302,7 +302,7 @@
           const staff = parseNum(r[24]) || 0, hours = parseNum(r[29]) || 0, laborCost = parseNum(r[31]) || 0;
           const laborUnit = laborCost > 0 ? (laborCost / vol) : (parseNum(r[32]) || 0);
           const lhObj = lhMap[dKey] || { totalCost: 0, unitCost: 0 };
-          const linehaulUnit = lhObj.totalCost > 0 ? (lhObj.totalCost / vol) : lhObj.unitCost;
+          const linehaulUnit = lhObj.unitCost > 0 ? lhObj.unitCost : (lhObj.totalCost > 0 ? (lhObj.totalCost / vol) : 0);
           const depObj = depMap[dKey] || { totalCar: 0, onTimeCar: 0, onTimeRate: 0, errors: 0, damage: 0 };
           const wk = getWeekKeyFromDateStr(dKey) || 'w1';
           newDaily.push({ week:wk, date:`${dKey.slice(3)} (${yoil})`, vol:Math.round(vol), linehaul:Number(linehaulUnit.toFixed(1)), labor:Number(laborUnit.toFixed(1)) });
@@ -312,13 +312,18 @@
         if (newDaily.length > 0) {
           allDailyData = newDaily;
           const sumGrp = (recs, sub, badge) => {
-            const sv = recs.reduce((s,x)=>s+x.vol,0), sh = recs.reduce((s,x)=>s+x.hours,0), ss = recs.reduce((s,x)=>s+x.staff,0);
-            const sl = recs.reduce((s,x)=>s+x.laborCost,0), slh = recs.reduce((s,x)=>s+x.linehaulCost,0);
+            const sv = recs.reduce((s,x)=>s+x.vol,0), ss = recs.reduce((s,x)=>s+x.staff,0);
+            const upphRecs = recs.filter(x => x.hours > 0);
+            const upphVol = upphRecs.reduce((s,x)=>s+x.vol,0), sh = upphRecs.reduce((s,x)=>s+x.hours,0);
+            const lbRecs = recs.filter(x => x.laborCost > 0);
+            const lbVol = lbRecs.reduce((s,x)=>s+x.vol,0), sl = lbRecs.reduce((s,x)=>s+x.laborCost,0);
+            const lhRecs = recs.filter(x => x.linehaulCost > 0);
+            const lhVol = lhRecs.reduce((s,x)=>s+x.vol,0), slh = lhRecs.reduce((s,x)=>s+x.linehaulCost,0);
             const stc = recs.reduce((s,x)=>s+x.totalCar,0), soc = recs.reduce((s,x)=>s+x.onTimeCar,0);
             const se = recs.reduce((s,x)=>s+x.errors,0), sd = recs.reduce((s,x)=>s+x.damage,0);
             const validRates = recs.filter(x => x.onTimeRate > 0);
             const ontime = stc > 0 ? (soc / stc) * 100 : (validRates.length ? validRates.reduce((s,x)=>s+x.onTimeRate,0)/validRates.length : 100);
-            return { vol:Math.round(sv), sub, badge, ontime, misload:sv>0?(se/sv)*100:0, upph:sh>0?(sv/sh):0, linehaul:sv>0?(slh/sv):0, labor:sv>0?(sl/sv):0, avgLabor:ss>0?Math.round(sl/ss):0, damage:sd };
+            return { vol:Math.round(sv), sub, badge, ontime, misload:sv>0?(se/sv)*100:0, upph:sh>0?(upphVol/sh):0, linehaul:lhVol>0?(slh/lhVol):0, labor:lbVol>0?(sl/lbVol):0, avgLabor:ss>0?Math.round(sl/ss):0, damage:sd };
           };
           actualMetrics.monthly = sumGrp(rich, `${rich[0].dKey.slice(3).replace('-','/')} ~ ${rich[rich.length-1].dKey.slice(3).replace('-','/')} 누적`, '월간 누적');
           ['w1','w2','w3','w4','w5'].forEach((wk, i) => {
