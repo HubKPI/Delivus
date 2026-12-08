@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HUB 운영 KPI 종합 대시보드</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      padding: 8px 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .notice {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+    /* 상단 5대 KPI 카드 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--card);
+      padding: 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .kpi-title { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .badge.miss { background: var(--danger-bg); color: var(--danger); }
+    .badge.ok { background: var(--success-bg); color: var(--success); }
+    .kpi-val { font-size: 26px; font-weight: 800; margin: 4px 0; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    /* 차트 및 테이블 레이아웃 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .panel h2 { margin: 0 0 4px; font-size: 16px; }
+    .panel .desc { margin: 0 0 16px; font-size: 12px; color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+    th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; }
+    .filter-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+    select, input {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>HUB 운영 KPI 종합 대시보드</h1>
+      <p>기준 시트: KPI_test_chany (2026년 12월 01일 ~ 12월 07일 누적 실적 반영)</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchPeriod('monthly', this)">월간 누적 (12/01~12/07)</button>
+      <button class="tab-btn" onclick="switchPeriod('weekly', this)">1주차 누적 (12/01~12/06)</button>
+    </div>
+  </header>
+
+  <div class="notice">
+    <strong>💡 간선비 산출 기준 안내:</strong> 전체 평균 <b>간선 건당단가</b>는 유닛별 단가의 단순 평균이 아닌 <b>총 간선비 ÷ 총 처리 물량(가중평균)</b>으로 산출되며, 하단 유닛별 간선비는 <b>각 유닛의 처리 물량 대비 건당 단가(원/건)</b>입니다.
+  </div>
+
+  <!-- 5대 핵심 KPI 카드 -->
+  <div class="kpi-grid" id="kpiCards"></div>
+
+  <!-- 일별 추이 차트 -->
+  <div class="grid-2">
+    <div class="panel">
+      <h2>일별 물동량 & 건당 단가 추이</h2>
+      <p class="desc">일일 처리 물량(Unit) 대비 건당 간선비 및 건당 도급 인건비 변동</p>
+      <canvas id="dailyChart" height="140"></canvas>
+    </div>
+    <div class="panel">
+      <h2>유닛별 물량 대비 건당 간선 단가 (상위 12개 유닛)</h2>
+      <p class="desc">07_유닛별간선비 (물량 대비 건당 단가 평균 기준, 목표 400원/건 비교)</p>
+      <canvas id="unitChart" height="140"></canvas>
+    </div>
+  </div>
+
+  <!-- 하단 상세 테이블 -->
+  <div class="grid-2">
+    <div class="panel">
+      <h2>5대 핵심 KPI 및 보조지표 달성 현황</h2>
+      <p class="desc">01_KPI / 05_목표 시트 기준</p>
+      <table>
+        <thead>
+          <tr>
+            <th>구분</th>
+            <th>핵심 KPI</th>
+            <th>목표치</th>
+            <th>현재 실적</th>
+            <th>달성 여부</th>
+          </tr>
+        </thead>
+        <tbody id="kpiTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h2>유닛별 간선 건당 단가 & 일 평균 물량 상세</h2>
+      <p class="desc">유닛별 간선비 = 해당 유닛 물량에 대한 건당 단가 (원/건)</p>
+      <div class="filter-bar">
+        <select id="regionFilter" onchange="renderUnitTable()">
+          <option value="ALL">전체 권역 (40개 유닛)</option>
+          <option value="서울">서울 지역</option>
+          <option value="경기">경기 지역</option>
+          <option value="인천">인천 지역</option>
+          <option value="충청">충청 지역</option>
+        </select>
+        <input type="text" id="unitSearch" placeholder="유닛명 검색 (예: 안양, 청주)" oninput="renderUnitTable()" />
+      </div>
+      <div style="max-height: 340px; overflow-y: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>권역</th>
+              <th>유닛 이름</th>
+              <th>건당 간선단가</th>
+              <th>12/07 단가</th>
+              <th>목표(400원) 대비</th>
+            </tr>
+          </thead>
+          <tbody id="unitTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 1. 기간별 KPI 요약 데이터 (01_KPI_주간 / 01_KPI_월간)
+  const kpiSummary = {
+    monthly: {
+      cards: [
+        { title: '총 처리 물량 (Total Unit)', val: '197,345 건', sub: '12/01 ~ 12/07 누적', status: 'ok', badge: '집계중' },
+        { title: '출차 정시율', val: '97.5 %', sub: '목표: 98.0% 이상', status: 'miss', badge: '미달' },
+        { title: '인당 시간당 처리량 (UPPH)', val: '109.1 건/인·H', sub: '목표: 150.0 이상', status: 'miss', badge: '미달' },
+        { title: '간선 건당단가 (가중평균)', val: '455.2 원/건', sub: '목표: 400원/건 이하', status: 'miss', badge: '미달' },
+        { title: '도급 건당단가', val: '182.0 원/건', sub: '목표: 150원/건 이하', status: 'miss', badge: '미달' }
+      ],
+      rows: [
+        { cat: '출차', name: '출차 정시율', target: '98.0%', actual: '97.5%', pass: false },
+        { cat: '품질', name: '오분류·오상차율', target: '0.01%', actual: '0.002%', pass: true },
+        { cat: '생산성', name: '인당 시간당 처리량', target: '150.0 건/인·H', actual: '109.1 건/인·H', pass: false },
+        { cat: '비용', name: '간선 건당단가', target: '400 원/건', actual: '455.2 원/건', pass: false },
+        { cat: '비용', name: 'Unit당 도급 인건비', target: '150 원/건', actual: '182.0 원/건', pass: false },
+        { cat: '보조', name: '인당 평균 도급비', target: '-', actual: '101,367 원/인', pass: null },
+        { cat: '보조', name: '허브 귀책 파손', target: '-', actual: '1 건', pass: null }
+      ]
+    },
+    weekly: {
+      cards: [
+        { title: '총 처리 물량 (Total Unit)', val: '173,629 건', sub: '1주차 (12/01 ~ 12/06)', status: 'ok', badge: '1주차' },
+        { title: '출차 정시율', val: '97.0 %', sub: '목표: 98.0% 이상', status: 'miss', badge: '미달' },
+        { title: '인당 시간당 처리량 (UPPH)', val: '112.7 건/인·H', sub: '목표: 150.0 이상', status: 'miss', badge: '미달' },
+        { title: '간선 건당단가 (가중평균)', val: '444.7 원/건', sub: '목표: 400원/건 이하', status: 'miss', badge: '미달' },
+        { title: '도급 건당단가', val: '177.0 원/건', sub: '목표: 150원/건 이하', status: 'miss', badge: '미달' }
+      ],
+      rows: [
+        { cat: '출차', name: '출차 정시율', target: '98.0%', actual: '97.0%', pass: false },
+        { cat: '품질', name: '오분류·오상차율', target: '0.01%', actual: '0.002%', pass: true },
+        { cat: '생산성', name: '인당 시간당 처리량', target: '150.0 건/인·H', actual: '112.7 건/인·H', pass: false },
+        { cat: '비용', name: '간선 건당단가', target: '400 원/건', actual: '444.7 원/건', pass: false },
+        { cat: '비용', name: 'Unit당 도급 인건비', target: '150 원/건', actual: '177.0 원/건', pass: false },
+        { cat: '보조', name: '인당 평균 도급비', target: '-', actual: '101,156 원/인', pass: null },
+        { cat: '보조', name: '허브 귀책 파손', target: '-', actual: '1 건', pass: null }
+      ]
+    }
+  };
+
+  // 2. 일별 물동량 & 건당 단가 데이터
+  const dailyData = [
+    { date: '12-01(화)', vol: 33155, linehaul: 392.4, labor: 163.2 },
+    { date: '12-02(수)', vol: 34037, linehaul: 389.7, labor: 161.3 },
+    { date: '12-03(목)', vol: 43537, linehaul: 332.0, labor: 126.6 },
+    { date: '12-04(금)', vol: 23387, linehaul: 527.4, labor: 231.2 },
+    { date: '12-05(토)', vol: 16664, linehaul: 598.2, labor: 255.5 },
+    { date: '12-06(일)', vol: 22849, linehaul: 428.7, labor: 200.2 },
+    { date: '12-07(월)', vol: 23716, linehaul: 518.2, labor: 225.0 }
+  ];
+
+  // 3. 07_유닛별간선비 (물량 대비 건당 단가)
+  const unitData = [
+    { region: '서울', name: '강남 거점', avg: 265, d07: 266 },
+    { region: '서울', name: '강동 거점', avg: 302, d07: 343 },
+    { region: '서울', name: '강북 유닛', avg: 539, d07: 636 },
+    { region: '서울', name: '강서 유닛', avg: 279, d07: 315 },
+    { region: '서울', name: '광진 유닛', avg: 289, d07: 354 },
+    { region: '서울', name: '금천 유닛', avg: 325, d07: 353 },
+    { region: '서울', name: '구로 거점', avg: 436, d07: 524 },
+    { region: '서울', name: '도봉 유닛', avg: 269, d07: 331 },
+    { region: '서울', name: '동작 거점', avg: 391, d07: 751 },
+    { region: '서울', name: '관악 유닛', avg: 265, d07: 298 },
+    { region: '서울', name: '마포 유닛', avg: 308, d07: 410 },
+    { region: '서울', name: '서초 유닛', avg: 325, d07: 351 },
+    { region: '서울', name: '성동 거점', avg: 299, d07: 353 },
+    { region: '서울', name: '송파 거점', avg: 259, d07: 310 },
+    { region: '서울', name: '영등포 유닛', avg: 237, d07: 220 },
+    { region: '서울', name: '용산 거점', avg: 450, d07: 451 },
+    { region: '경기', name: '고양 유닛', avg: 235, d07: 264 },
+    { region: '경기', name: '구리 유닛', avg: 460, d07: 587 },
+    { region: '경기', name: '김포 유닛', avg: 404, d07: 340 },
+    { region: '경기', name: '동탄 거점', avg: 381, d07: 451 },
+    { region: '경기', name: '동탄 유닛', avg: 381, d07: 365 },
+    { region: '경기', name: '부천 유닛', avg: 224, d07: 285 },
+    { region: '경기', name: '분당 유닛', avg: 289, d07: 339 },
+    { region: '경기', name: '안산 유닛', avg: 257, d07: 251 },
+    { region: '경기', name: '안양 거점', avg: 446, d07: 525 },
+    { region: '경기', name: '안양 유닛', avg: 3662, d07: 4196 },
+    { region: '경기', name: '영통 유닛', avg: 322, d07: 345 },
+    { region: '경기', name: '용인 유닛', avg: 184, d07: 194 },
+    { region: '경기', name: '의정부 유닛', avg: 608, d07: 684 },
+    { region: '경기', name: '일산 유닛', avg: 259, d07: 248 },
+    { region: '경기', name: '팔달 거점', avg: 275, d07: 352 },
+    { region: '경기', name: '하남 유닛', avg: 474, d07: 444 },
+    { region: '인천', name: '인천남동 유닛', avg: 379, d07: 400 },
+    { region: '인천', name: '인천미추홀 유닛', avg: 330, d07: 422 },
+    { region: '인천', name: '인천서구 유닛', avg: 459, d07: 492 },
+    { region: '충청', name: '아산 유닛', avg: 269, d07: 236 },
+    { region: '충청', name: '청주 유닛', avg: 1002, d07: 1075 },
+    { region: '충청', name: '청주 거점', avg: 1018, d07: 1153 },
+    { region: '충청', name: '대덕 유닛', avg: 320, d07: 320 },
+    { region: '충청', name: '대전서구 유닛', avg: 338, d07: 369 }
+  ];
+
+  function switchPeriod(period, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    const data = kpiSummary[period];
+    document.getElementById('kpiCards').innerHTML = data.cards.map(c => `
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-title">${c.title}</span>
+          <span class="badge ${c.status}">${c.badge}</span>
+        </div>
+        <div class="kpi-val">${c.val}</div>
+        <div class="kpi-sub">${c.sub}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('kpiTableBody').innerHTML = data.rows.map(r => `
+      <tr>
+        <td>${r.cat}</td>
+        <td><strong>${r.name}</strong></td>
+        <td>${r.target}</td>
+        <td><b>${r.actual}</b></td>
+        <td>${r.pass === null ? '<span style="color:#64748b">참고용</span>' : (r.pass ? '<span class="badge ok">달성</span>' : '<span class="badge miss">미달</span>')}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderUnitTable() {
+    const region = document.getElementById('regionFilter').value;
+    const keyword = document.getElementById('unitSearch').value.trim();
+    const filtered = unitData
+      .filter(u => (region === 'ALL' || u.region === region) && u.name.includes(keyword))
+      .sort((a, b) => b.avg - a.avg);
+
+    document.getElementById('unitTableBody').innerHTML = filtered.map(u => {
+      const diff = u.avg - 400;
+      const diffText = diff > 0 ? `<span style="color:#dc2626">+₩${diff.toLocaleString()}</span>` : `<span style="color:#16a34a">-₩${Math.abs(diff).toLocaleString()}</span>`;
+      return `
+        <tr>
+          <td>${u.region}</td>
+          <td><strong>${u.name}</strong></td>
+          <td><b>₩${u.avg.toLocaleString()}</b></td>
+          <td>₩${u.d07.toLocaleString()}</td>
+          <td>${diffText}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // 차트 1: 일별 물동량 & 건당 단가
+  new Chart(document.getElementById('dailyChart'), {
+    type: 'bar',
+    data: {
+      labels: dailyData.map(d => d.date),
+      datasets: [
+        {
+          label: '전체 물동량 (건)',
+          data: dailyData.map(d => d.vol),
+          backgroundColor: 'rgba(148, 163, 184, 0.35)',
+          yAxisID: 'yVol',
+          order: 2
+        },
+        {
+          label: '건당 간선비 (원)',
+          data: dailyData.map(d => d.linehaul),
+          type: 'line',
+          borderColor: '#2563eb',
+          backgroundColor: '#2563eb',
+          tension: 0.3,
+          yAxisID: 'yCost',
+          order: 1
+        },
+        {
+          label: '건당 도급비 (원)',
+          data: dailyData.map(d => d.labor),
+          type: 'line',
+          borderColor: '#f59e0b',
+          backgroundColor: '#f59e0b',
+          tension: 0.3,
+          yAxisID: 'yCost',
+          order: 1
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        yVol: { type: 'linear', position: 'left', title: { display: true, text: '물량(건)' } },
+        yCost: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: '단가(원/건)' } }
+      }
+    }
+  });
+
+  // 차트 2: 유닛별 건당 간선단가 상위 12개
+  const topUnits = [...unitData].sort((a, b) => b.avg - a.avg).slice(0, 12);
+  new Chart(document.getElementById('unitChart'), {
+    type: 'bar',
+    data: {
+      labels: topUnits.map(u => u.name),
+      datasets: [{
+        label: '유닛 물량 대비 건당 간선단가 (원/건)',
+        data: topUnits.map(u => u.avg),
+        backgroundColor: topUnits.map(u => u.avg > 400 ? '#ef4444' : '#3b82f6')
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  // 초기 실행
+  switchPeriod('monthly', document.querySelector('.tab-btn'));
+  renderUnitTable();
+</script>
+</body>
+</html>
