@@ -316,8 +316,6 @@
 <script>
   const SHEET_API_URL = 'https://script.google.com/a/macros/delivus.co.kr/s/AKfycbwS3YsVc5XtaJ5qgcsu1nXwOW9EtYs-2XYlhCKL-DdTjntft_RSTE6ej6tk2AqJzhmCDQ/exec';
 
-  Chart.register(ChartDataLabels);
-
   let liveTargets = {
     ontime: 98.0,
     misload: 0.01,
@@ -326,17 +324,17 @@
     labor: 150
   };
 
-  /* beforeDatasetsDraw로 변경: 목표 점선과 목표 글씨를 배경에 먼저 그려 데이터 금액 라벨이 항상 위에 오도록 처리 */
-  const targetLinesPlugin = {
-    id: 'targetLines',
+  /* 1단계: 목표 기준선 점선을 가장 뒤(배경)에 먼저 그림 */
+  const targetLinesBehindPlugin = {
+    id: 'targetLinesBehind',
     beforeDatasetsDraw(chart) {
       if (chart.canvas.id !== 'dailyChart') return;
       const { ctx, chartArea: { left, right }, scales: { yCost } } = chart;
       if (!yCost) return;
 
       const targets = [
-        { val: liveTargets.linehaul, color: '#e11d48', label: `간선 목표 ₩${liveTargets.linehaul.toLocaleString()}` },
-        { val: liveTargets.labor, color: '#d97706', label: `도급 목표 ₩${liveTargets.labor.toLocaleString()}` }
+        { val: liveTargets.linehaul, color: '#e11d48' },
+        { val: liveTargets.labor, color: '#d97706' }
       ];
 
       targets.forEach(t => {
@@ -349,19 +347,41 @@
         ctx.moveTo(left, yPos);
         ctx.lineTo(right, yPos);
         ctx.stroke();
+        ctx.restore();
+      });
+    }
+  };
 
-        ctx.setLineDash([]);
+  /* 2단계: 목표 라벨 박스는 꺾은선 위(앞)에 그리되, 좌측 여백에 배치 + 일별 금액 라벨(ChartDataLabels)보다는 아래 레이어 유지 */
+  const targetLabelsFrontPlugin = {
+    id: 'targetLabelsFront',
+    afterDatasetsDraw(chart) {
+      if (chart.canvas.id !== 'dailyChart') return;
+      const { ctx, chartArea: { left }, scales: { yCost } } = chart;
+      if (!yCost) return;
+
+      const targets = [
+        { val: liveTargets.linehaul, color: '#be123c', border: 'rgba(225, 29, 72, 0.35)', label: `간선 목표 ₩${liveTargets.linehaul.toLocaleString()}` },
+        { val: liveTargets.labor, color: '#b45309', border: 'rgba(217, 119, 6, 0.35)', label: `도급 목표 ₩${liveTargets.labor.toLocaleString()}` }
+      ];
+
+      targets.forEach(t => {
+        const yPos = yCost.getPixelForValue(t.val);
+        ctx.save();
         ctx.font = 'bold 10.5px sans-serif';
         const textWidth = ctx.measureText(t.label).width;
         const padX = 6;
-        const boxHeight = 16;
-        const boxX = right - textWidth - padX * 2 - 6;
-        const boxY = yPos - boxHeight - 6;
+        const boxHeight = 17;
+        const boxX = left + 6;
+        const boxY = yPos - boxHeight - 4;
 
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+        ctx.strokeStyle = t.border;
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.roundRect(boxX, boxY, textWidth + padX * 2, boxHeight, 4);
         ctx.fill();
+        ctx.stroke();
 
         ctx.fillStyle = t.color;
         ctx.textAlign = 'left';
@@ -371,7 +391,11 @@
       });
     }
   };
-  Chart.register(targetLinesPlugin);
+
+  /* 플러그인 등록 순서: 점선(뒤) -> 데이터선 -> 목표 라벨(중간) -> 일별 금액 라벨(맨 앞) */
+  Chart.register(targetLinesBehindPlugin);
+  Chart.register(targetLabelsFrontPlugin);
+  Chart.register(ChartDataLabels);
 
   let allDailyData = [
     { week:'w1', date:'12-01 (화)', vol:33155, linehaul:392.4, labor:163.2 },
@@ -635,8 +659,8 @@
         labels: filteredDaily.map(d => d.date),
         datasets: [
           { label:'전체 물동량 (건)', data:filteredDaily.map(d => d.vol), backgroundColor:'rgba(59, 130, 246, 0.24)', borderColor:'rgba(59, 130, 246, 0.55)', borderWidth:1, borderRadius:5, yAxisID:'yVol', order:2, datalabels:{display:false} },
-          { label:'건당 간선비 (원)', data:filteredDaily.map(d => d.linehaul), type:'line', borderColor:'#e11d48', backgroundColor:'#e11d48', pointRadius:4, tension:0.35, yAxisID:'yCost', order:1, datalabels:{ align:'top', anchor:'end', offset:4, color:'#be123c', backgroundColor:'rgba(255,255,255,0.94)', borderRadius:4, padding:{top:2,bottom:2,left:4,right:4}, font:{weight:'bold',size:11}, formatter:(v)=>'₩'+v.toFixed(1) } },
-          { label:'건당 도급비 (원)', data:filteredDaily.map(d => d.labor), type:'line', borderColor:'#f59e0b', backgroundColor:'#f59e0b', pointRadius:4, tension:0.35, yAxisID:'yCost', order:1, datalabels:{ align:'top', anchor:'end', offset:4, color:'#b45309', backgroundColor:'rgba(255,255,255,0.94)', borderRadius:4, padding:{top:2,bottom:2,left:4,right:4}, font:{weight:'bold',size:11}, formatter:(v)=>'₩'+v.toFixed(1) } }
+          { label:'건당 간선비 (원)', data:filteredDaily.map(d => d.linehaul), type:'line', borderColor:'#e11d48', backgroundColor:'#e11d48', pointRadius:4, tension:0.35, yAxisID:'yCost', order:1, datalabels:{ align:'top', anchor:'end', offset:4, color:'#be123c', backgroundColor:'rgba(255,255,255,0.96)', borderRadius:4, padding:{top:2,bottom:2,left:4,right:4}, font:{weight:'bold',size:11}, formatter:(v)=>'₩'+v.toFixed(1) } },
+          { label:'건당 도급비 (원)', data:filteredDaily.map(d => d.labor), type:'line', borderColor:'#f59e0b', backgroundColor:'#f59e0b', pointRadius:4, tension:0.35, yAxisID:'yCost', order:1, datalabels:{ align:'top', anchor:'end', offset:4, color:'#b45309', backgroundColor:'rgba(255,255,255,0.96)', borderRadius:4, padding:{top:2,bottom:2,left:4,right:4}, font:{weight:'bold',size:11}, formatter:(v)=>'₩'+v.toFixed(1) } }
         ]
       },
       options: { responsive:true, maintainAspectRatio:false, layout:{padding:{top:24}}, scales:{ yVol:{type:'linear',position:'left',title:{display:true,text:'물량(건)'}}, yCost:{type:'linear',position:'right',suggestedMax:maxCost,grid:{drawOnChartArea:false},title:{display:true,text:'단가(원/건)'}} } }
