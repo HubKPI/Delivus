@@ -404,8 +404,13 @@
             return;
           }
           const nv = String(row[nameColIdx]||'').trim(), av = parseNum(row[avgColIdx]);
-          if (nv.includes('서울')) curRegion='서울'; else if (nv.includes('경기')) curRegion='경기'; else if (nv.includes('인천')) curRegion='인천'; else if (nv.includes('충청')) curRegion='충청';
-          else if (curRegion && (nv.includes('유닛') || nv.includes('거점'))) {
+          const isUnitRow = nv.includes('유닛') || nv.includes('거점');
+
+          if (!isUnitRow && nv.includes('서울')) curRegion = '서울';
+          else if (!isUnitRow && nv.includes('경기')) curRegion = '경기';
+          else if (!isUnitRow && nv.includes('인천')) curRegion = '인천';
+          else if (!isUnitRow && nv.includes('충청')) curRegion = '충청';
+          else if (curRegion && isUnitRow) {
             const dailyObj = {};
             Object.entries(dateColMap).forEach(([ci, ds]) => { const v = parseNum(row[Number(ci)]); if (!isNaN(v) && v > 0) dailyObj[ds] = v; });
             parsedUnits.push({ region:curRegion, name:nv, avg:!isNaN(av)&&av>0?Math.round(av):0, daily:dailyObj });
