@@ -167,19 +167,19 @@
   Chart.register(ChartDataLabels);
 
   let allDailyData = [
-    { week:'w1', date:'12-01 (화)', vol:33155, linehaul:393.6, labor:163.2 },
-    { week:'w1', date:'12-02 (수)', vol:34037, linehaul:390.9, labor:161.3 },
-    { week:'w1', date:'12-03 (목)', vol:43537, linehaul:332.9, labor:126.6 },
+    { week:'w1', date:'12-01 (화)', vol:33155, linehaul:392.4, labor:163.2 },
+    { week:'w1', date:'12-02 (수)', vol:34037, linehaul:389.7, labor:161.3 },
+    { week:'w1', date:'12-03 (목)', vol:43537, linehaul:332.0, labor:126.6 },
     { week:'w1', date:'12-04 (금)', vol:23387, linehaul:527.4, labor:231.2 },
     { week:'w1', date:'12-05 (토)', vol:16664, linehaul:598.2, labor:255.5 },
-    { week:'w1', date:'12-06 (일)', vol:22849, linehaul:431.3, labor:200.2 },
-    { week:'w2', date:'12-07 (월)', vol:23716, linehaul:519.9, labor:225.0 }
+    { week:'w1', date:'12-06 (일)', vol:22849, linehaul:428.7, labor:200.2 },
+    { week:'w2', date:'12-07 (월)', vol:23716, linehaul:518.2, labor:225.0 }
   ];
 
   let actualMetrics = {
     monthly: { vol:197345, sub:'12/01 ~ 12/07 누적', badge:'월간 누적', ontime:97.5, misload:0.002, upph:109.1, linehaul:455.2, labor:182.0, avgLabor:101367, damage:1 },
     w1: { vol:173629, sub:'1주차 (12/01 ~ 12/06)', badge:'1주차', ontime:97.0, misload:0.002, upph:112.7, linehaul:444.7, labor:177.0, avgLabor:101156, damage:1 },
-    w2: { vol:23716, sub:'2주차 (12/07 기준)', badge:'2주차', ontime:100.0, misload:0.000, upph:88.5, linehaul:519.9, labor:225.0, avgLabor:102596, damage:0 }
+    w2: { vol:23716, sub:'2주차 (12/07 기준)', badge:'2주차', ontime:100.0, misload:0.000, upph:88.5, linehaul:518.2, labor:225.0, avgLabor:102596, damage:0 }
   };
 
   let unitData = [
@@ -257,6 +257,33 @@
     return m ? `${m[1].slice(-2)}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : '';
   }
 
+  function parseKpiSheetSummary(rows, subLabel, badgeLabel) {
+    if (!Array.isArray(rows)) return null;
+    const res = { vol:0, sub:subLabel, badge:badgeLabel, ontime:0, misload:0, upph:0, linehaul:0, labor:0, avgLabor:0, damage:0 };
+    rows.forEach(r => {
+      const line = r.join(' ');
+      if (line.includes('총 처리 물량') || line.includes('Total Unit')) return;
+      if (r[0] && String(r[0]).includes('건') && r[1] && String(r[1]).includes('%')) {
+        res.vol = parseNum(r[0]) || res.vol;
+        res.ontime = parseNum(r[1]) || res.ontime;
+        res.upph = parseNum(r[2]) || res.upph;
+        res.linehaul = parseNum(r[3]) || res.linehaul;
+        res.labor = parseNum(r[4]) || res.labor;
+      }
+      const kpiName = String(r[1] || '');
+      const actualVal = parseNum(r[3]);
+      if (isNaN(actualVal)) return;
+      if (kpiName.includes('출차 정시율')) res.ontime = actualVal;
+      else if (kpiName.includes('오분류')) res.misload = actualVal;
+      else if (kpiName.includes('시간당 처리량')) res.upph = actualVal;
+      else if (kpiName.includes('간선 건당단가')) res.linehaul = actualVal;
+      else if (kpiName.includes('도급 인건비')) res.labor = actualVal;
+      else if (kpiName.includes('인당 평균 도급비')) res.avgLabor = Math.round(actualVal);
+      else if (kpiName.includes('허브 귀책 파손')) res.damage = Math.round(actualVal);
+    });
+    return res.vol > 0 ? res : null;
+  }
+
   async function syncFromGoogleSheet() {
     const statusEl = document.getElementById('syncStatus');
     statusEl.className = 'sync-badge';
@@ -287,7 +314,14 @@
       if (upphKey && Array.isArray(sheets[upphKey])) {
         const lhMap = {}, depMap = {};
         if (lhKey && Array.isArray(sheets[lhKey])) {
-          sheets[lhKey].forEach(r => { const k = normalizeDateKey(r[0]); if (k) lhMap[k] = { totalCost: parseNum(r[7]) || 0 }; });
+          sheets[lhKey].forEach(r => {
+            const k = normalizeDateKey(r[0]);
+            if (k) {
+              const nonEmptyNums = r.slice(1).map(parseNum).filter(n => !isNaN(n) && n > 0);
+              const lastUnitVal = nonEmptyNums.length ? nonEmptyNums[nonEmptyNums.length - 1] : 0;
+              lhMap[k] = { totalCost: parseNum(r[7]) || 0, sheetUnit: lastUnitVal };
+            }
+          });
         }
         if (depKey && Array.isArray(sheets[depKey])) {
           sheets[depKey].forEach(r => { const k = normalizeDateKey(r[0]); if (k) depMap[k] = { totalCar: parseNum(r[2]) || 0, onTimeCar: parseNum(r[3]) || 0, onTimeRate: parseNum(r[7]) || 0, errors: (parseNum(r[8]) || 0) + (parseNum(r[9]) || 0), damage: parseNum(r[11]) || 0 }; });
@@ -301,8 +335,8 @@
           const yoil = String(r[1] || '').trim();
           const staff = parseNum(r[24]) || 0, hours = parseNum(r[29]) || 0, laborCost = parseNum(r[31]) || 0;
           const laborUnit = laborCost > 0 ? (laborCost / vol) : 0;
-          const lhObj = lhMap[dKey] || { totalCost: 0 };
-          const linehaulUnit = lhObj.totalCost > 0 ? (lhObj.totalCost / vol) : 0;
+          const lhObj = lhMap[dKey] || { totalCost: 0, sheetUnit: 0 };
+          const linehaulUnit = (lhObj.sheetUnit > 0 && lhObj.sheetUnit < 10000) ? lhObj.sheetUnit : (lhObj.totalCost > 0 ? (lhObj.totalCost / vol) : 0);
           const depObj = depMap[dKey] || { totalCar: 0, onTimeCar: 0, onTimeRate: 0, errors: 0, damage: 0 };
           const wk = getWeekKeyFromDateStr(dKey) || 'w1';
           newDaily.push({
@@ -312,7 +346,7 @@
             linehaul: linehaulUnit > 0 ? Number(linehaulUnit.toFixed(1)) : null,
             labor: laborUnit > 0 ? Number(laborUnit.toFixed(1)) : null
           });
-          rich.push({ week:wk, dKey, vol, staff, hours, laborCost, linehaulCost:lhObj.totalCost, ...depObj });
+          rich.push({ week:wk, dKey, vol, staff, hours, laborCost, linehaulUnit, laborUnit, ...depObj });
         });
 
         if (newDaily.length > 0) {
@@ -321,15 +355,16 @@
             const sv = recs.reduce((s,x)=>s+x.vol,0), ss = recs.reduce((s,x)=>s+x.staff,0);
             const upphRecs = recs.filter(x => x.hours > 0);
             const upphVol = upphRecs.reduce((s,x)=>s+x.vol,0), sh = upphRecs.reduce((s,x)=>s+x.hours,0);
-            const lbRecs = recs.filter(x => x.laborCost > 0);
-            const lbVol = lbRecs.reduce((s,x)=>s+x.vol,0), sl = lbRecs.reduce((s,x)=>s+x.laborCost,0);
-            const lhRecs = recs.filter(x => x.linehaulCost > 0);
-            const lhVol = lhRecs.reduce((s,x)=>s+x.vol,0), slh = lhRecs.reduce((s,x)=>s+x.linehaulCost,0);
+            const lbRecs = recs.filter(x => x.laborUnit > 0);
+            const avgLb = lbRecs.length ? lbRecs.reduce((s,x)=>s+x.laborUnit,0)/lbRecs.length : 0;
+            const lhRecs = recs.filter(x => x.linehaulUnit > 0);
+            const avgLh = lhRecs.length ? lhRecs.reduce((s,x)=>s+x.linehaulUnit,0)/lhRecs.length : 0;
+            const sl = recs.reduce((s,x)=>s+x.laborCost,0);
             const stc = recs.reduce((s,x)=>s+x.totalCar,0), soc = recs.reduce((s,x)=>s+x.onTimeCar,0);
             const se = recs.reduce((s,x)=>s+x.errors,0), sd = recs.reduce((s,x)=>s+x.damage,0);
             const validRates = recs.filter(x => x.onTimeRate > 0);
             const ontime = stc > 0 ? (soc / stc) * 100 : (validRates.length ? validRates.reduce((s,x)=>s+x.onTimeRate,0)/validRates.length : 100);
-            return { vol:Math.round(sv), sub, badge, ontime, misload:sv>0?(se/sv)*100:0, upph:sh>0?(upphVol/sh):0, linehaul:lhVol>0?(slh/lhVol):0, labor:lbVol>0?(sl/lbVol):0, avgLabor:ss>0?Math.round(sl/ss):0, damage:sd };
+            return { vol:Math.round(sv), sub, badge, ontime, misload:sv>0?(se/sv)*100:0, upph:sh>0?(upphVol/sh):0, linehaul:avgLh, labor:avgLb, avgLabor:ss>0?Math.round(sl/ss):0, damage:sd };
           };
           actualMetrics.monthly = sumGrp(rich, `${rich[0].dKey.slice(3).replace('-','/')} ~ ${rich[rich.length-1].dKey.slice(3).replace('-','/')} 누적`, '월간 누적');
           ['w1','w2','w3','w4','w5'].forEach((wk, i) => {
@@ -337,6 +372,18 @@
             if (subR.length) actualMetrics[wk] = sumGrp(subR, `${i+1}주차 (${subR[0].dKey.slice(3).replace('-','/')} ~ ${subR[subR.length-1].dKey.slice(3).replace('-','/')})`, `${i+1}주차`);
           });
         }
+      }
+
+      // 01_KPI_주간 / 01_KPI_월간 시트 직접 매핑 (시트 수식 결과와 100% 동기화)
+      const kpiWeekKey = Object.keys(sheets).find(k => k.includes('01_KPI_주간') || k.includes('주간'));
+      const kpiMonthKey = Object.keys(sheets).find(k => k.includes('01_KPI_월간') || k.includes('월간'));
+      if (kpiWeekKey) {
+        const parsedW = parseKpiSheetSummary(sheets[kpiWeekKey], actualMetrics.w1 ? actualMetrics.w1.sub : '1주차 누적', '1주차');
+        if (parsedW) actualMetrics.w1 = parsedW;
+      }
+      if (kpiMonthKey) {
+        const parsedM = parseKpiSheetSummary(sheets[kpiMonthKey], actualMetrics.monthly ? actualMetrics.monthly.sub : '월간 누적', '월간 누적');
+        if (parsedM) actualMetrics.monthly = parsedM;
       }
 
       const unitKey = Object.keys(sheets).find(k => k.includes('유닛'));
