@@ -277,7 +277,7 @@
     <div class="panel">
       <div class="panel-header">
         <h2>유닛별 건당단가 (전체 한눈에 보기)</h2>
-        <p class="desc">07_유닛별간선비 시트 평균 단가 기준 (높은 단가 → 낮은 단가 순 블루 톤 그라데이션)</p>
+        <p class="desc">07_유닛별간선비 시트 평균 단가 기준 (높은 단가 → 낮은 단가 순 레드 톤 그라데이션)</p>
       </div>
       <div class="panel-content">
         <div class="filter-bar">
@@ -533,13 +533,14 @@
     };
   }
 
+  /* 단일 붉은색 계열 (딥 크림슨 → 파스텔 로즈 핑크) 순위별 명도 그라데이션 */
   function getRankGradientColor(idx, total) {
     const ratio = total <= 1 ? 0 : idx / (total - 1);
     const stops = [
-      [30, 58, 95],
-      [59, 105, 152],
-      [96, 165, 250],
-      [191, 219, 254]
+      [159, 18, 57],   // 1위(최고가): 딥 크림슨 레드 (#9f1239)
+      [225, 29, 72],   // 상위권: 비비드 로즈 레드 (#e11d48)
+      [251, 113, 133], // 중위권: 코랄 로즈 (#fb7185)
+      [254, 205, 211]  // 최저가: 연한 페일 로즈 핑크 (#fecdd3)
     ];
     const scaled = ratio * (stops.length - 1);
     const i = Math.min(Math.floor(scaled), stops.length - 2);
@@ -603,7 +604,7 @@
             align: 'end',
             anchor: 'end',
             offset: 2,
-            color: '#1e3a5f',
+            color: '#9f1239',
             font: { weight: 'bold', size: 10 },
             formatter: (v) => '₩' + v.toLocaleString()
           }
