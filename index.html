@@ -30,7 +30,6 @@
     }
     .container { max-width: 1380px; margin: 0 auto; }
 
-    /* 톤 업된 오션 슬레이트 블루 상단 헤더 */
     header {
       background: linear-gradient(135deg, #27496d 0%, #3b6998 100%);
       color: #ffffff;
@@ -59,7 +58,6 @@
       cursor: pointer;
     }
 
-    /* 상단 5대 핵심 KPI 카드 */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -90,7 +88,6 @@
     .kpi-val { font-size: 25px; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
     .kpi-sub { font-size: 12px; color: var(--muted); }
 
-    /* 하단 4분할 동일 크기 그리드 */
     .grid-4 {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -121,7 +118,6 @@
     .panel-scroll { flex: 1; min-height: 0; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 6px; }
     .chart-wrap { position: relative; flex: 1; min-height: 0; width: 100%; }
 
-    /* 항목별 열 비율 균형 맞춤 테이블 */
     table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
     th, td {
       padding: 8px 12px;
@@ -183,7 +179,6 @@
   <div class="kpi-grid" id="kpiCards"></div>
 
   <div class="grid-4">
-    <!-- 1. 좌측 상단: 일별 물동량 & 건당 단가 추이 + 목표 점선 -->
     <div class="panel">
       <div class="panel-header">
         <h2>일별 물동량 & 건당 단가 추이</h2>
@@ -194,7 +189,6 @@
       </div>
     </div>
 
-    <!-- 2. 우측 상단: 5대 핵심 KPI 달성 현황 -->
     <div class="panel">
       <div class="panel-header">
         <h2>5대 핵심 KPI 달성 현황 (목표 대비 실적)</h2>
@@ -225,7 +219,6 @@
       </div>
     </div>
 
-    <!-- 3. 좌측 하단: 일별 물동량 및 건당 간선·도급비 상세 -->
     <div class="panel">
       <div class="panel-header">
         <h2>일별 물동량 및 건당 간선·도급비 상세</h2>
@@ -254,7 +247,6 @@
       </div>
     </div>
 
-    <!-- 4. 우측 하단: 유닛별 건당단가 -->
     <div class="panel">
       <div class="panel-header">
         <h2>유닛별 건당단가 (전체 한눈에 보기)</h2>
@@ -297,7 +289,6 @@
 <script>
   Chart.register(ChartDataLabels);
 
-  /* 목표 기준선 점선 플러그인 (간선 목표 400원, 도급 목표 150원) */
   const targetLinesPlugin = {
     id: 'targetLines',
     afterDatasetsDraw(chart) {
@@ -471,8 +462,26 @@
         datasets: [{
           label: '유닛별 건당단가 (원)',
           data: filtered.map(u => u.avg),
-          backgroundColor: filtered.map(u => u.avg > 400 ? '#e11d48' : '#3b6998'),
-          borderRadius: 3,
+          backgroundColor: (context) => {
+            const { chart, dataIndex } = context;
+            const { ctx, chartArea } = chart;
+            if (!chartArea) return '#3b6998';
+            const val = filtered[dataIndex]?.avg || 0;
+            const grad = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+            if (val > 400) {
+              grad.addColorStop(0, '#f43f5e');
+              grad.addColorStop(0.55, '#fb7185');
+              grad.addColorStop(1, 'rgba(251, 113, 133, 0.35)');
+            } else {
+              grad.addColorStop(0, '#2563eb');
+              grad.addColorStop(0.55, '#3b82f6');
+              grad.addColorStop(1, 'rgba(96, 165, 250, 0.35)');
+            }
+            return grad;
+          },
+          borderColor: filtered.map(u => u.avg > 400 ? '#e11d48' : '#2563eb'),
+          borderWidth: 1,
+          borderRadius: 4,
           datalabels: {
             display: showLabels,
             align: 'end',
