@@ -277,7 +277,7 @@
     <div class="panel">
       <div class="panel-header">
         <h2>유닛별 건당단가 (전체 한눈에 보기)</h2>
-        <p class="desc">07_유닛별간선비 시트 평균 단가 기준 (높은 단가 → 낮은 단가 순 레드 톤 그라데이션)</p>
+        <p class="desc">07_유닛별간선비 시트 평균 단가 기준 (코랄 레드 → 소프트 아이보리 → 민트 그린 그라데이션)</p>
       </div>
       <div class="panel-content">
         <div class="filter-bar">
@@ -318,7 +318,6 @@
 
   Chart.register(ChartDataLabels);
 
-  /* 시트에서 동적으로 읽어올 목표치 기본값 */
   let liveTargets = {
     ontime: 98.0,
     misload: 0.01,
@@ -327,7 +326,6 @@
     labor: 150
   };
 
-  /* 목표 기준선 점선 플러그인 (liveTargets 자동 반영) */
   const targetLinesPlugin = {
     id: 'targetLines',
     afterDatasetsDraw(chart) {
@@ -409,7 +407,6 @@
     return cleaned === '' ? NaN : Number(cleaned);
   }
 
-  /* 구글 시트 JSON 응답에서 목표치 및 실적 자동 추출 */
   async function syncFromGoogleSheet() {
     const statusEl = document.getElementById('syncStatus');
     statusEl.className = 'sync-badge';
@@ -419,7 +416,6 @@
       const res = await fetch(SHEET_API_URL, { redirect: 'follow' });
       const sheets = await res.json();
 
-      /* 1. 목표 시트(05_목표 / 01_KPI)에서 목표금액 자동 파싱 */
       Object.values(sheets).forEach(rows => {
         if (!Array.isArray(rows)) return;
         rows.forEach(row => {
@@ -449,7 +445,6 @@
         });
       });
 
-      /* 2. 유닛별 단가 시트(07_유닛별간선비) 동기화 */
       const unitSheetKey = Object.keys(sheets).find(k => k.includes('유닛'));
       if (unitSheetKey) {
         let curRegion = '';
@@ -533,14 +528,15 @@
     };
   }
 
-  /* 단일 붉은색 계열 (딥 크림슨 → 파스텔 로즈 핑크) 순위별 명도 그라데이션 */
+  /* 시트 조건부 서식 스타일: 파스텔 코랄 레드 → 소프트 그레이/아이보리 → 세이지 민트 그린 그라데이션 */
   function getRankGradientColor(idx, total) {
     const ratio = total <= 1 ? 0 : idx / (total - 1);
     const stops = [
-      [159, 18, 57],   // 1위(최고가): 딥 크림슨 레드 (#9f1239)
-      [225, 29, 72],   // 상위권: 비비드 로즈 레드 (#e11d48)
-      [251, 113, 133], // 중위권: 코랄 로즈 (#fb7185)
-      [254, 205, 211]  // 최저가: 연한 페일 로즈 핑크 (#fecdd3)
+      [230, 124, 115], // 1위(높은 단가): 시트 코랄 레드 (#e67c73)
+      [244, 199, 195], // 상위권: 소프트 블러쉬 레드 (#f4c7c3)
+      [226, 232, 240], // 중위권: 차분한 웜 그레이/아이보리 (#e2e8f0)
+      [183, 225, 205], // 하위권: 소프트 민트 그린 (#b7e1cd)
+      [87, 187, 138]   // 최저가(우수): 세이지 민트 그린 (#57bb8a)
     ];
     const scaled = ratio * (stops.length - 1);
     const i = Math.min(Math.floor(scaled), stops.length - 2);
@@ -598,13 +594,15 @@
           label: '유닛별 건당단가 (원)',
           data: filtered.map(u => u.avg),
           backgroundColor: rankColors,
+          borderColor: 'rgba(100, 116, 139, 0.25)',
+          borderWidth: 1,
           borderRadius: 4,
           datalabels: {
             display: showLabels,
             align: 'end',
             anchor: 'end',
             offset: 2,
-            color: '#9f1239',
+            color: '#1e3a5f',
             font: { weight: 'bold', size: 10 },
             formatter: (v) => '₩' + v.toLocaleString()
           }
