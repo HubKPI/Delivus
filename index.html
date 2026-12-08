@@ -94,4 +94,46 @@
       border: 1px solid var(--border);
       box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
-    .panel h2 { margin: 0 0 4px; font-size: 16px
+    .panel h2 { margin: 0 0 4px; font-size: 16px; }
+    .panel .desc { margin: 0 0 16px; font-size: 12px; color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+    th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; position: sticky; top: 0; z-index: 1; }
+    .filter-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+    select, input {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .unit-chart-box {
+      margin-bottom: 16px;
+      padding: 12px;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>HUB 운영 KPI 종합 대시보드</h1>
+      <p>기준 시트: KPI_test_chany (2026년 12월 누적 및 주차별 실적)</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchPeriod('monthly', this)">월간 누적</button>
+      <button class="tab-btn" onclick="switchPeriod('w1', this)">1주차 (12/01~06)</button>
+      <button class="tab-btn" onclick="switchPeriod('w2', this)">2주차 (12/07~13)</button>
+      <button class="tab-btn" onclick="switchPeriod('w3', this)">3주차 (12/14~20)</button>
+      <button class="tab-btn" onclick="switchPeriod('w4', this)">4주차 (12/21~27)</button>
+      <button class="tab-btn" onclick="switchPeriod('w5', this)">5주차 (12/28~31)</button>
+    </div>
+  </header>
+
+  <div class="kpi-grid" id="kpiCards"></div>
+
+  <div
