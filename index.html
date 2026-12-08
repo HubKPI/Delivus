@@ -250,7 +250,7 @@
     <div class="panel">
       <div class="panel-header">
         <h2>유닛별 건당단가 (전체 한눈에 보기)</h2>
-        <p class="desc">07_유닛별간선비 시트 평균 단가 기준 (높은 단가 → 낮은 단가 순 컬러 그라데이션)</p>
+        <p class="desc">07_유닛별간선비 시트 평균 단가 기준 (높은 단가 → 낮은 단가 순 블루 톤 그라데이션)</p>
       </div>
       <div class="panel-content">
         <div class="filter-bar">
@@ -289,7 +289,6 @@
 <script>
   Chart.register(ChartDataLabels);
 
-  /* 목표 기준선 점선 + 여백 확보 라벨 플러그인 */
   const targetLinesPlugin = {
     id: 'targetLines',
     afterDatasetsDraw(chart) {
@@ -434,14 +433,14 @@
     { region:'충청', name:'아산 유닛', avg:269 },{ region:'충청', name:'청주 유닛', avg:1002 },{ region:'충청', name:'청주 거점', avg:1018 },{ region:'충청', name:'대덕 유닛', avg:320 },{ region:'충청', name:'대전서구 유닛', avg:338 }
   ];
 
+  /* 딥 네이비 블루 → 페일 스카이 블루 단일 계열 명도 그라데이션 */
   function getRankGradientColor(idx, total) {
     const ratio = total <= 1 ? 0 : idx / (total - 1);
     const stops = [
-      [225, 29, 72],
-      [249, 115, 22],
-      [59, 105, 152],
-      [56, 189, 248],
-      [147, 197, 253]
+      [30, 58, 95],    // 1위(최고가): 딥 오션 네이비 (#1e3a5f)
+      [59, 105, 152],  // 상위권: 슬레이트 블루 (#3b6998)
+      [96, 165, 250],  // 중위권: 미디엄 스카이 (#60a5fa)
+      [191, 219, 254]  // 최저가: 연한 페일 블루 (#bfdbfe)
     ];
     const scaled = ratio * (stops.length - 1);
     const i = Math.min(Math.floor(scaled), stops.length - 2);
