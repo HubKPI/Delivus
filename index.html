@@ -326,9 +326,10 @@
     labor: 150
   };
 
+  /* beforeDatasetsDraw로 변경: 목표 점선과 목표 글씨를 배경에 먼저 그려 데이터 금액 라벨이 항상 위에 오도록 처리 */
   const targetLinesPlugin = {
     id: 'targetLines',
-    afterDatasetsDraw(chart) {
+    beforeDatasetsDraw(chart) {
       if (chart.canvas.id !== 'dailyChart') return;
       const { ctx, chartArea: { left, right }, scales: { yCost } } = chart;
       if (!yCost) return;
@@ -355,9 +356,9 @@
         const padX = 6;
         const boxHeight = 16;
         const boxX = right - textWidth - padX * 2 - 6;
-        const boxY = yPos - boxHeight - 7;
+        const boxY = yPos - boxHeight - 6;
 
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
         ctx.beginPath();
         ctx.roundRect(boxX, boxY, textWidth + padX * 2, boxHeight, 4);
         ctx.fill();
@@ -388,7 +389,6 @@
     w2:      { vol: 23716,  sub: '2주차 (12/07 기준)', badge: '2주차', ontime: 100.0, misload: 0.000, upph: 88.5, linehaul: 518.2, labor: 225.0, avgLabor: 102596, damage: 0 }
   };
 
-  /* 07_유닛별간선비 일자별(12/01~12/07) 데이터 내장 + 실시간 시트 동기화 지원 */
   let unitData = [
     { region:'서울', name:'강남 거점', avg:265, daily:{'26-12-01':196,'26-12-02':202,'26-12-03':186,'26-12-04':282,'26-12-05':411,'26-12-06':312,'26-12-07':266} },
     { region:'서울', name:'강동 거점', avg:302, daily:{'26-12-01':228,'26-12-02':216,'26-12-03':183,'26-12-04':321,'26-12-05':444,'26-12-06':377,'26-12-07':343} },
@@ -438,7 +438,6 @@
     return cleaned === '' ? NaN : Number(cleaned);
   }
 
-  /* 날짜 문자열('26-12-01' 등)로부터 주차('w1'~'w5') 판별 */
   function getWeekKeyFromDateStr(dateStr) {
     const m = String(dateStr).match(/(\d{1,2})[-./](\d{1,2})$/);
     if (!m) return null;
@@ -451,7 +450,6 @@
     return null;
   }
 
-  /* 선택된 조회 기간에 맞춰 각 유닛의 평균 단가 계산 */
   function getUnitPeriodAvg(unit, period) {
     if (period === 'monthly') {
       const vals = Object.values(unit.daily || {}).filter(v => !isNaN(v) && v > 0);
@@ -503,11 +501,10 @@
         });
       });
 
-      /* 07_유닛별간선비 시트에서 유닛명 + 평균 + 일자별 열(26-12-01...) 자동 동기화 */
       const unitSheetKey = Object.keys(sheets).find(k => k.includes('유닛'));
       if (unitSheetKey) {
         const rows = sheets[unitSheetKey];
-        let dateColMap = {}; // { colIdx: '26-12-01' }
+        let dateColMap = {};
         let nameColIdx = 1, avgColIdx = 2;
         let curRegion = '';
         const parsedUnits = [];
@@ -638,8 +635,8 @@
         labels: filteredDaily.map(d => d.date),
         datasets: [
           { label:'전체 물동량 (건)', data:filteredDaily.map(d => d.vol), backgroundColor:'rgba(59, 130, 246, 0.24)', borderColor:'rgba(59, 130, 246, 0.55)', borderWidth:1, borderRadius:5, yAxisID:'yVol', order:2, datalabels:{display:false} },
-          { label:'건당 간선비 (원)', data:filteredDaily.map(d => d.linehaul), type:'line', borderColor:'#e11d48', backgroundColor:'#e11d48', pointRadius:4, tension:0.35, yAxisID:'yCost', order:1, datalabels:{ align:'top', anchor:'end', offset:4, color:'#be123c', backgroundColor:'rgba(255,255,255,0.9)', borderRadius:4, padding:{top:2,bottom:2,left:4,right:4}, font:{weight:'bold',size:11}, formatter:(v)=>'₩'+v.toFixed(1) } },
-          { label:'건당 도급비 (원)', data:filteredDaily.map(d => d.labor), type:'line', borderColor:'#f59e0b', backgroundColor:'#f59e0b', pointRadius:4, tension:0.35, yAxisID:'yCost', order:1, datalabels:{ align:'top', anchor:'end', offset:4, color:'#b45309', backgroundColor:'rgba(255,255,255,0.9)', borderRadius:4, padding:{top:2,bottom:2,left:4,right:4}, font:{weight:'bold',size:11}, formatter:(v)=>'₩'+v.toFixed(1) } }
+          { label:'건당 간선비 (원)', data:filteredDaily.map(d => d.linehaul), type:'line', borderColor:'#e11d48', backgroundColor:'#e11d48', pointRadius:4, tension:0.35, yAxisID:'yCost', order:1, datalabels:{ align:'top', anchor:'end', offset:4, color:'#be123c', backgroundColor:'rgba(255,255,255,0.94)', borderRadius:4, padding:{top:2,bottom:2,left:4,right:4}, font:{weight:'bold',size:11}, formatter:(v)=>'₩'+v.toFixed(1) } },
+          { label:'건당 도급비 (원)', data:filteredDaily.map(d => d.labor), type:'line', borderColor:'#f59e0b', backgroundColor:'#f59e0b', pointRadius:4, tension:0.35, yAxisID:'yCost', order:1, datalabels:{ align:'top', anchor:'end', offset:4, color:'#b45309', backgroundColor:'rgba(255,255,255,0.94)', borderRadius:4, padding:{top:2,bottom:2,left:4,right:4}, font:{weight:'bold',size:11}, formatter:(v)=>'₩'+v.toFixed(1) } }
         ]
       },
       options: { responsive:true, maintainAspectRatio:false, layout:{padding:{top:24}}, scales:{ yVol:{type:'linear',position:'left',title:{display:true,text:'물량(건)'}}, yCost:{type:'linear',position:'right',suggestedMax:maxCost,grid:{drawOnChartArea:false},title:{display:true,text:'단가(원/건)'}} } }
