@@ -4,766 +4,719 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HUB 운영 KPI 종합 대시보드</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <style>
-    :root {
-      --bg: #f1f5f9;
-      --navy-header: #27496d;
-      --slate-blue: #3b6998;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #cbd5e1;
-      --danger: #b91c1c;
-      --danger-bg: #fee2e2;
-      --success: #15803d;
-      --success-bg: #dcfce7;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 20px 24px 32px;
-      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-    .container { max-width: 1380px; margin: 0 auto; }
-
-    header {
-      background: linear-gradient(135deg, #27496d 0%, #3b6998 100%);
-      color: #ffffff;
-      padding: 18px 24px;
-      border-radius: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 18px;
-      box-shadow: 0 4px 12px rgba(39, 73, 109, 0.16);
-    }
-    header h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.3px; }
-    header p { margin: 4px 0 0; font-size: 12.5px; color: #dbeafe; display: flex; align-items: center; gap: 8px; }
-    .sync-badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: rgba(255,255,255,0.16);
-      color: #e0f2fe;
-    }
-    .sync-badge.live { background: #dcfce7; color: #15803d; }
-    .sync-badge.err { background: #fee2e2; color: #b91c1c; }
-
-    .period-box { display: flex; align-items: center; gap: 10px; }
-    .period-box label { font-size: 13px; font-weight: 600; color: #e0f2fe; }
-    .period-select {
-      padding: 8px 14px;
-      border: 1px solid #93c5fd;
-      background: #1e3a5f;
-      color: #ffffff;
-      border-radius: 8px;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .refresh-btn {
-      padding: 8px 12px;
-      border: 1px solid #93c5fd;
-      background: rgba(255,255,255,0.12);
-      color: #ffffff;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .refresh-btn:hover { background: rgba(255,255,255,0.22); }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-    .kpi-card {
-      background: var(--card);
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      overflow: hidden;
-      box-shadow: 0 2px 6px rgba(39, 73, 109, 0.06);
-    }
-    .kpi-top {
-      background: var(--slate-blue);
-      color: #ffffff;
-      padding: 9px 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .kpi-title { font-size: 12.5px; font-weight: 700; color: #f8fafc; }
-    .kpi-body { padding: 14px 16px; }
-    .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
-    .badge.miss { background: var(--danger-bg); color: var(--danger); }
-    .badge.ok { background: var(--success-bg); color: var(--success); }
-    .badge.neutral { background: #e0f2fe; color: #1e40af; }
-    .kpi-val { font-size: 25px; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
-    .kpi-sub { font-size: 12px; color: var(--muted); }
-
-    .grid-4 {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      grid-auto-rows: 495px;
-      gap: 16px;
-    }
-    @media (max-width: 960px) { .grid-4 { grid-template-columns: 1fr; grid-auto-rows: auto; } }
-    .panel {
-      background: var(--card);
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      box-shadow: 0 2px 6px rgba(39, 73, 109, 0.06);
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      overflow: hidden;
-    }
-    .panel-header {
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
-      padding: 13px 18px;
-      flex-shrink: 0;
-    }
-    .panel-header h2 { margin: 0; font-size: 15px; color: #1e3a5f; display: flex; align-items: center; gap: 6px; }
-    .panel-header h2::before { content: "■"; color: #3b6998; font-size: 12px; }
-    .panel-header .desc { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
-    .panel-content { padding: 14px 18px; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-    .panel-scroll { flex: 1; min-height: 0; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 6px; }
-    .chart-wrap { position: relative; flex: 1; min-height: 0; width: 100%; }
-
-    table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
-    th, td {
-      padding: 8px 12px;
-      border-bottom: 1px solid #e2e8f0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    th {
-      background: var(--slate-blue);
-      color: #ffffff;
-      font-weight: 600;
-      position: sticky;
-      top: 0;
-      z-index: 1;
-    }
-    tbody tr:nth-child(even) { background: #f8fafc; }
-    tbody tr:hover { background: #eff6ff; }
-
-    .filter-bar { display: flex; gap: 8px; margin-bottom: 10px; flex-shrink: 0; }
-    .filter-bar select, .filter-bar input {
-      padding: 6px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 13px;
-      background: #f8fafc;
-    }
-    .unit-chart-box {
-      height: 195px;
-      flex-shrink: 0;
-      margin-bottom: 10px;
-      padding: 8px 10px 4px;
-      background: #f8fafc;
-      border-radius: 6px;
-      border: 1px solid #e2e8f0;
-    }
+    body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .tab-btn.active { background-color: #1e293b; color: #ffffff; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.75rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
   </style>
 </head>
-<body>
-<div class="container">
-  <header>
-    <div>
-      <h1>HUB 운영 KPI 종합 대시보드</h1>
-      <p>
-        <span>기준 시트: KPI_test_chany</span>
-        <span id="syncStatus" class="sync-badge">● 시트 데이터 동기화 중...</span>
-      </p>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 네비게이션 -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-indigo-500 flex items-center justify-center font-bold text-lg">H</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">HUB 운영 KPI 종합 대시보드</h1>
+          <p class="text-[11px] text-slate-400" id="syncStatusText">구글 시트 데이터 연결 중...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="fetchLiveSheetData()" id="refreshBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 flex items-center gap-1.5 transition">
+          <span>🔄</span><span class="hidden sm:inline">새로고침</span>
+        </button>
+        <button onclick="openConfigModal()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center gap-1.5 transition">
+          <span>🔗</span><span>시트 연동 설정</span>
+        </button>
+      </div>
     </div>
-    <div class="period-box">
-      <label for="periodSelect">조회 기간</label>
-      <select id="periodSelect" class="period-select" onchange="switchPeriod(this.value)">
-        <option value="monthly" selected>월간 누적 (12/01 ~ 12/31)</option>
-        <option value="w1">1주차 (12/01 ~ 12/06)</option>
-        <option value="w2">2주차 (12/07 ~ 12/13)</option>
-        <option value="w3">3주차 (12/14 ~ 12/20)</option>
-        <option value="w4">4주차 (12/21 ~ 12/27)</option>
-        <option value="w5">5주차 (12/28 ~ 12/31)</option>
-      </select>
-      <button class="refresh-btn" onclick="syncFromGoogleSheet()">새로고침</button>
+
+    <!-- 탭 메뉴 -->
+    <div class="bg-slate-800/70 border-t border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto">
+        <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn active px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium text-slate-300 hover:text-white whitespace-nowrap transition">📊 종합 대시보드</button>
+        <button onclick="switchTab('daily')" id="tab-daily" class="tab-btn px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium text-slate-300 hover:text-white whitespace-nowrap transition">🚚 일별 운영 상세 (UPPH·출차·간선)</button>
+        <button onclick="switchTab('sorter')" id="tab-sorter" class="tab-btn px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium text-slate-300 hover:text-white whitespace-nowrap transition">⏱️ 시간대별 처리율 (소터로그)</button>
+        <button onclick="switchTab('units')" id="tab-units" class="tab-btn px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium text-slate-300 hover:text-white whitespace-nowrap transition">🗺️ 유닛별 간선비</button>
+      </div>
     </div>
   </header>
 
-  <div class="kpi-grid" id="kpiCards"></div>
+  <!-- 메인 콘텐츠 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-  <div class="grid-4">
-    <div class="panel">
-      <div class="panel-header">
-        <h2>일별 물동량 & 건당 단가 추이</h2>
-        <p id="dailyChartDesc" class="desc">전체 물동량(푸른 막대) · 건당 간선비(목표 ₩400 점선) · 건당 도급비(목표 ₩150 점선)</p>
+    <!-- 1. 종합 대시보드 탭 -->
+    <section id="view-overview" class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">핵심 KPI 달성 현황</h2>
+          <p class="text-xs text-slate-500">01_KPI_주간 및 01_KPI_월간 시트 기준 실시간 자동 집계</p>
+        </div>
+        <div class="inline-flex rounded-lg bg-slate-200/80 p-1">
+          <button onclick="setPeriod('weekly')" id="period-weekly" class="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition">주간 누적 (1주차)</button>
+          <button onclick="setPeriod('monthly')" id="period-monthly" class="px-3.5 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">월간 누적 (12월)</button>
+        </div>
       </div>
-      <div class="panel-content">
-        <div class="chart-wrap"><canvas id="dailyChart"></canvas></div>
-      </div>
-    </div>
 
-    <div class="panel">
-      <div class="panel-header">
-        <h2>5대 핵심 KPI 달성 현황 (목표 대비 실적)</h2>
-        <p class="desc">01_KPI / 05_목표 시트 기준</p>
+      <div id="kpiCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-5">
+          <h3 class="text-sm font-bold text-slate-800 mb-1">일별 처리 물량 및 UPPH 추이</h3>
+          <p class="text-xs text-slate-500 mb-4">목표 UPPH(150 건/인·H) 대비 일자별 생산성 흐름</p>
+          <div class="h-64"><canvas id="chartVolumeUpph"></canvas></div>
+        </div>
+        <div class="card p-5">
+          <h3 class="text-sm font-bold text-slate-800 mb-1">일별 건당 간선비 및 건당 도급비 추이</h3>
+          <p class="text-xs text-slate-500 mb-4">목표 단가(간선 400원 / 도급 150원) 대비 원가 추이</p>
+          <div class="h-64"><canvas id="chartUnitCosts"></canvas></div>
+        </div>
       </div>
-      <div class="panel-content">
-        <div class="panel-scroll">
-          <table>
-            <colgroup>
-              <col style="width: 14%;" />
-              <col style="width: 30%;" />
-              <col style="width: 19%;" />
-              <col style="width: 21%;" />
-              <col style="width: 16%;" />
-            </colgroup>
-            <thead>
+
+      <div class="card overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-800">5대 핵심 KPI 및 보조지표 상세 평가표</h3>
+          <span class="text-xs text-slate-500" id="periodBadgeLabel">기준: 주간 누적</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
               <tr>
-                <th style="text-align:left;">구분</th>
-                <th style="text-align:left;">핵심 KPI</th>
-                <th style="text-align:right;">목표치</th>
-                <th style="text-align:right;">현재 실적</th>
-                <th style="text-align:center;">달성 여부</th>
+                <th class="px-5 py-3">구분</th>
+                <th class="px-5 py-3">핵심 KPI</th>
+                <th class="px-5 py-3 text-right">목표치 (Target)</th>
+                <th class="px-5 py-3 text-right">현재 실적</th>
+                <th class="px-5 py-3 text-center">달성 여부</th>
+                <th class="px-5 py-3">관리 방향</th>
               </tr>
             </thead>
-            <tbody id="kpiTableBody"></tbody>
+            <tbody id="kpiDetailTableBody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div class="panel">
-      <div class="panel-header">
-        <h2>일별 물동량 및 건당 간선·도급비 상세</h2>
-        <p class="desc">01_KPI / 02_UPPH / 04_간선 일별 집계 내역</p>
+    <!-- 2. 일별 운영 상세 탭 -->
+    <section id="view-daily" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-5">
+          <h3 class="text-sm font-bold text-slate-800 mb-1">직책별 투입 공수 (H) 현황</h3>
+          <p class="text-xs text-slate-500 mb-4">반장 · 조장 · AR · 이형 시간타임별 총 투입 공수</p>
+          <div class="h-64"><canvas id="chartManHours"></canvas></div>
+        </div>
+        <div class="card p-5">
+          <h3 class="text-sm font-bold text-slate-800 mb-1">일별 간선 운송비 구성 (원)</h3>
+          <p class="text-xs text-slate-500 mb-4">출고 간선 · 입고 간선 · 반품(새벽/주간/한진) 비용 구조</p>
+          <div class="h-64"><canvas id="chartLinehaulBreakdown"></canvas></div>
+        </div>
       </div>
-      <div class="panel-content">
-        <div class="panel-scroll">
-          <table>
-            <colgroup>
-              <col style="width: 26%;" />
-              <col style="width: 26%;" />
-              <col style="width: 24%;" />
-              <col style="width: 24%;" />
-            </colgroup>
-            <thead>
+
+      <div class="card overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200">
+          <h3 class="text-sm font-bold text-slate-800">일자별 통합 운영 실적표 (02_UPPH · 03_출차 · 04_간선)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left whitespace-nowrap">
+            <thead class="bg-slate-50 text-slate-600 text-xs border-b border-slate-200">
               <tr>
-                <th style="text-align:left;">일자</th>
-                <th style="text-align:right;">전체물량</th>
-                <th style="text-align:right;">건당간선비</th>
-                <th style="text-align:right;">건당도급비</th>
+                <th class="px-4 py-3">일자</th>
+                <th class="px-4 py-3 text-right">총 물량</th>
+                <th class="px-4 py-3 text-right">투입인원</th>
+                <th class="px-4 py-3 text-right">총 공수(H)</th>
+                <th class="px-4 py-3 text-right">UPPH</th>
+                <th class="px-4 py-3 text-right">출차 정시율</th>
+                <th class="px-4 py-3 text-center">최종 출차</th>
+                <th class="px-4 py-3 text-right">오분류·오상차</th>
+                <th class="px-4 py-3 text-right">도급 건당비</th>
+                <th class="px-4 py-3 text-right">간선 건당비</th>
               </tr>
             </thead>
-            <tbody id="dailyTableBody"></tbody>
+            <tbody id="dailyMergedTableBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
           </table>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div class="panel">
-      <div class="panel-header">
-        <h2>유닛별 건당단가 (기간별 평균 비교)</h2>
-        <p id="unitChartDesc" class="desc">07_유닛별간선비 시트 기준 · 월간 누적 평균 단가</p>
-      </div>
-      <div class="panel-content">
-        <div class="filter-bar">
-          <select id="regionFilter" onchange="updateUnitSection()">
-            <option value="ALL">전체 권역 (40개 유닛)</option>
-            <option value="서울">서울 지역</option>
-            <option value="경기">경기 지역</option>
-            <option value="인천">인천 지역</option>
-            <option value="충청">충청 지역</option>
-          </select>
-          <input type="text" id="unitSearch" placeholder="유닛명 검색 (예: 안양, 청주)" oninput="updateUnitSection()" />
+    <!-- 3. 시간대별 처리율 탭 -->
+    <section id="view-sorter" class="hidden space-y-6">
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">시간대별 누적 분류 처리율 (%) 곡선</h3>
+            <p class="text-xs text-slate-500">06_처리율 및 소터로그 시트 기준 (10:30 ~ 16:00 구간별 달성률)</p>
+          </div>
+          <span class="px-2.5 py-1 rounded bg-amber-50 text-amber-700 border border-amber-200 text-xs font-medium">출차 마감 목표: 15:30 이전 100%</span>
         </div>
-        <div class="unit-chart-box"><canvas id="unitChart"></canvas></div>
-        <div class="panel-scroll">
-          <table>
-            <colgroup>
-              <col style="width: 22%;" />
-              <col style="width: 46%;" />
-              <col style="width: 32%;" />
-            </colgroup>
-            <thead>
+        <div class="h-80"><canvas id="chartSorterCurve"></canvas></div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200">
+          <h3 class="text-sm font-bold text-slate-800">일자별 소터 가동 및 시간대별 진척률 상세</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left whitespace-nowrap">
+            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
               <tr>
-                <th style="text-align:left;">권역</th>
-                <th style="text-align:left;">유닛 이름</th>
-                <th style="text-align:right;">기간 평균단가</th>
+                <th class="px-3 py-2.5">일자</th>
+                <th class="px-3 py-2.5 text-right">전체물량</th>
+                <th class="px-3 py-2.5 text-center">시작</th>
+                <th class="px-3 py-2.5 text-center">마감</th>
+                <th class="px-3 py-2.5 text-right">11:30</th>
+                <th class="px-3 py-2.5 text-right">12:00</th>
+                <th class="px-3 py-2.5 text-right">12:30</th>
+                <th class="px-3 py-2.5 text-right">13:00</th>
+                <th class="px-3 py-2.5 text-right">13:30</th>
+                <th class="px-3 py-2.5 text-right">14:00</th>
+                <th class="px-3 py-2.5 text-right">14:30</th>
+                <th class="px-3 py-2.5 text-right">15:00</th>
+                <th class="px-3 py-2.5 text-right">15:30</th>
               </tr>
             </thead>
-            <tbody id="unitTableBody"></tbody>
+            <tbody id="sorterTableBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- 4. 유닛별 간선비 탭 -->
+    <section id="view-units" class="hidden space-y-6">
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">유닛·거점별 평균 간선 건당단가 (원)</h3>
+            <p class="text-xs text-slate-500">07_유닛별간선비 시트 기준 · 목표 단가 400원 초과 유닛 집중 관리</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="regionFilter" onchange="renderUnitsView()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+              <option value="ALL">전체 권역 (40개)</option>
+              <option value="서울 지역">서울 지역</option>
+              <option value="경기 지역">경기 지역</option>
+              <option value="인천 지역">인천 지역</option>
+              <option value="충청 지역">충청 지역</option>
+            </select>
+            <input type="text" id="unitSearchInput" oninput="renderUnitsView()" placeholder="유닛명 검색..." class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-36 sm:w-44" />
+          </div>
+        </div>
+        <div class="h-96"><canvas id="chartUnitBar"></canvas></div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left whitespace-nowrap">
+            <thead class="bg-slate-50 text-slate-600 text-xs border-b border-slate-200" id="unitsTableHead"></thead>
+            <tbody id="unitsTableBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 시트 연동 설정 모달 -->
+  <div id="configModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Google Apps Script 실시간 연동 설정</h3>
+        <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-700 text-lg">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        현재 웹 앱 URL이 기본으로 연결되어 있습니다. 주소를 변경하려면 아래에 새 URL을 입력해 주세요.
+      </p>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Apps Script 웹 앱 URL</label>
+        <input type="url" id="scriptUrlInput" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-indigo-500" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeConfigModal()" class="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">취소</button>
+        <button onclick="saveScriptUrl()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white">저장 및 데이터 불러오기</button>
       </div>
     </div>
   </div>
-</div>
 
-<script>
-  const SHEET_API_URL = 'https://script.google.com/a/macros/delivus.co.kr/s/AKfycbwS3YsVc5XtaJ5qgcsu1nXwOW9EtYs-2XYlhCKL-DdTjntft_RSTE6ej6tk2AqJzhmCDQ/exec';
+  <script>
+    // 발급받은 웹 앱 URL 내장 완료
+    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwS3YsVc5XtaJ5qgcsu1nXwOW9EtYs-2XYlhCKL-DdTjntft_RSTE6ej6tk2AqJzhmCDQ/exec";
 
-  let liveTargets = {
-    ontime: 98.0,
-    misload: 0.01,
-    upph: 150.0,
-    linehaul: 400,
-    labor: 150
-  };
+    let currentPeriod = 'weekly';
+    let charts = {};
 
-  /* 점선만 배경 레이어에 깔끔하게 표시 (목표 금액은 상단 범례에 통합하여 글자 겹침 원천 차단) */
-  const targetLinesBehindPlugin = {
-    id: 'targetLinesBehind',
-    beforeDatasetsDraw(chart) {
-      if (chart.canvas.id !== 'dailyChart') return;
-      const { ctx, chartArea: { left, right }, scales: { yCost } } = chart;
-      if (!yCost) return;
-
-      const targets = [
-        { val: liveTargets.linehaul, color: 'rgba(225, 29, 72, 0.7)' },
-        { val: liveTargets.labor, color: 'rgba(217, 119, 6, 0.7)' }
-      ];
-
-      targets.forEach(t => {
-        const yPos = yCost.getPixelForValue(t.val);
-        ctx.save();
-        ctx.beginPath();
-        ctx.setLineDash([6, 4]);
-        ctx.lineWidth = 1.6;
-        ctx.strokeStyle = t.color;
-        ctx.moveTo(left, yPos);
-        ctx.lineTo(right, yPos);
-        ctx.stroke();
-        ctx.restore();
-      });
-    }
-  };
-
-  Chart.register(targetLinesBehindPlugin);
-  Chart.register(ChartDataLabels);
-
-  let allDailyData = [
-    { week:'w1', date:'12-01 (화)', vol:33155, linehaul:392.4, labor:163.2 },
-    { week:'w1', date:'12-02 (수)', vol:34037, linehaul:389.7, labor:161.3 },
-    { week:'w1', date:'12-03 (목)', vol:43537, linehaul:332.0, labor:126.6 },
-    { week:'w1', date:'12-04 (금)', vol:23387, linehaul:527.4, labor:231.2 },
-    { week:'w1', date:'12-05 (토)', vol:16664, linehaul:598.2, labor:255.5 },
-    { week:'w1', date:'12-06 (일)', vol:22849, linehaul:428.7, labor:200.2 },
-    { week:'w2', date:'12-07 (월)', vol:23716, linehaul:518.2, labor:225.0 }
-  ];
-
-  let actualMetrics = {
-    monthly: { vol: 197345, sub: '12/01 ~ 12/07 누적', badge: '월간 누적', ontime: 97.5, misload: 0.002, upph: 109.1, linehaul: 455.2, labor: 182.0, avgLabor: 101367, damage: 1 },
-    w1:      { vol: 173629, sub: '1주차 (12/01 ~ 12/06)', badge: '1주차', ontime: 97.0, misload: 0.002, upph: 112.7, linehaul: 444.7, labor: 177.0, avgLabor: 101156, damage: 1 },
-    w2:      { vol: 23716,  sub: '2주차 (12/07 기준)', badge: '2주차', ontime: 100.0, misload: 0.000, upph: 88.5, linehaul: 518.2, labor: 225.0, avgLabor: 102596, damage: 0 }
-  };
-
-  let unitData = [
-    { region:'서울', name:'강남 거점', avg:265, daily:{'26-12-01':196,'26-12-02':202,'26-12-03':186,'26-12-04':282,'26-12-05':411,'26-12-06':312,'26-12-07':266} },
-    { region:'서울', name:'강동 거점', avg:302, daily:{'26-12-01':228,'26-12-02':216,'26-12-03':183,'26-12-04':321,'26-12-05':444,'26-12-06':377,'26-12-07':343} },
-    { region:'서울', name:'강북 유닛', avg:539, daily:{'26-12-01':419,'26-12-02':398,'26-12-03':317,'26-12-04':652,'26-12-05':923,'26-12-06':430,'26-12-07':636} },
-    { region:'서울', name:'강서 유닛', avg:279, daily:{'26-12-01':205,'26-12-02':199,'26-12-03':163,'26-12-04':303,'26-12-05':434,'26-12-06':334,'26-12-07':315} },
-    { region:'서울', name:'광진 유닛', avg:289, daily:{'26-12-01':243,'26-12-02':231,'26-12-03':262,'26-12-04':353,'26-12-05':302,'26-12-06':278,'26-12-07':354} },
-    { region:'서울', name:'금천 유닛', avg:325, daily:{'26-12-01':233,'26-12-02':212,'26-12-03':292,'26-12-04':305,'26-12-05':509,'26-12-06':368,'26-12-07':353} },
-    { region:'서울', name:'구로 거점', avg:436, daily:{'26-12-01':316,'26-12-02':279,'26-12-03':244,'26-12-04':479,'26-12-05':647,'26-12-06':563,'26-12-07':524} },
-    { region:'서울', name:'도봉 유닛', avg:269, daily:{'26-12-01':230,'26-12-02':230,'26-12-03':239,'26-12-04':358,'26-12-05':258,'26-12-06':238,'26-12-07':331} },
-    { region:'서울', name:'동작 거점', avg:391, daily:{'26-12-01':366,'26-12-02':338,'26-12-03':326,'26-12-04':349,'26-12-05':413,'26-12-06':191,'26-12-07':751} },
-    { region:'서울', name:'관악 유닛', avg:265, daily:{'26-12-01':191,'26-12-02':170,'26-12-03':222,'26-12-04':257,'26-12-05':374,'26-12-06':340,'26-12-07':298} },
-    { region:'서울', name:'마포 유닛', avg:308, daily:{'26-12-01':286,'26-12-02':266,'26-12-03':210,'26-12-04':399,'26-12-05':325,'26-12-06':263,'26-12-07':410} },
-    { region:'서울', name:'서초 유닛', avg:325, daily:{'26-12-01':238,'26-12-02':252,'26-12-03':220,'26-12-04':400,'26-12-05':452,'26-12-06':364,'26-12-07':351} },
-    { region:'서울', name:'성동 거점', avg:299, daily:{'26-12-01':238,'26-12-02':239,'26-12-03':263,'26-12-04':366,'26-12-05':328,'26-12-06':307,'26-12-07':353} },
-    { region:'서울', name:'송파 거점', avg:259, daily:{'26-12-01':233,'26-12-02':226,'26-12-03':184,'26-12-04':341,'26-12-05':277,'26-12-06':241,'26-12-07':310} },
-    { region:'서울', name:'영등포 유닛', avg:237, daily:{'26-12-01':155,'26-12-02':230,'26-12-03':195,'26-12-04':263,'26-12-05':329,'26-12-06':265,'26-12-07':220} },
-    { region:'서울', name:'용산 거점', avg:450, daily:{'26-12-01':337,'26-12-02':301,'26-12-03':366,'26-12-04':496,'26-12-05':663,'26-12-06':537,'26-12-07':451} },
-    { region:'경기', name:'고양 유닛', avg:235, daily:{'26-12-01':178,'26-12-02':168,'26-12-03':134,'26-12-04':264,'26-12-05':344,'26-12-06':294,'26-12-07':264} },
-    { region:'경기', name:'구리 유닛', avg:460, daily:{'26-12-01':385,'26-12-02':365,'26-12-03':313,'26-12-04':516,'26-12-05':421,'26-12-06':630,'26-12-07':587} },
-    { region:'경기', name:'김포 유닛', avg:404, daily:{'26-12-01':496,'26-12-02':439,'26-12-03':400,'26-12-04':328,'26-12-05':411,'26-12-06':412,'26-12-07':340} },
-    { region:'경기', name:'동탄 거점', avg:381, daily:{'26-12-01':326,'26-12-02':351,'26-12-03':269,'26-12-04':406,'26-12-05':604,'26-12-06':259,'26-12-07':451} },
-    { region:'경기', name:'동탄 유닛', avg:381, daily:{'26-12-01':310,'26-12-02':276,'26-12-03':231,'26-12-04':422,'26-12-05':594,'26-12-06':471,'26-12-07':365} },
-    { region:'경기', name:'부천 유닛', avg:224, daily:{'26-12-01':202,'26-12-02':198,'26-12-03':161,'26-12-04':306,'26-12-05':231,'26-12-06':187,'26-12-07':285} },
-    { region:'경기', name:'분당 유닛', avg:289, daily:{'26-12-01':246,'26-12-02':237,'26-12-03':190,'26-12-04':362,'26-12-05':460,'26-12-06':189,'26-12-07':339} },
-    { region:'경기', name:'안산 유닛', avg:257, daily:{'26-12-01':255,'26-12-02':250,'26-12-03':206,'26-12-04':229,'26-12-05':333,'26-12-06':275,'26-12-07':251} },
-    { region:'경기', name:'안양 거점', avg:446, daily:{'26-12-01':392,'26-12-02':360,'26-12-03':306,'26-12-04':560,'26-12-05':554,'26-12-06':427,'26-12-07':525} },
-    { region:'경기', name:'안양 유닛', avg:3662, daily:{'26-12-01':3479,'26-12-02':3309,'26-12-03':2769,'26-12-04':3913,'26-12-05':4071,'26-12-06':3895,'26-12-07':4196} },
-    { region:'경기', name:'영통 유닛', avg:322, daily:{'26-12-01':260,'26-12-02':230,'26-12-03':190,'26-12-04':392,'26-12-05':487,'26-12-06':353,'26-12-07':345} },
-    { region:'경기', name:'용인 유닛', avg:184, daily:{'26-12-01':153,'26-12-02':139,'26-12-03':112,'26-12-04':197,'26-12-05':269,'26-12-06':224,'26-12-07':194} },
-    { region:'경기', name:'의정부 유닛', avg:608, daily:{'26-12-01':437,'26-12-02':421,'26-12-03':362,'26-12-04':625,'26-12-05':921,'26-12-06':807,'26-12-07':684} },
-    { region:'경기', name:'일산 유닛', avg:259, daily:{'26-12-01':275,'26-12-02':283,'26-12-03':221,'26-12-04':236,'26-12-05':261,'26-12-06':286,'26-12-07':248} },
-    { region:'경기', name:'팔달 거점', avg:275, daily:{'26-12-01':245,'26-12-02':255,'26-12-03':196,'26-12-04':331,'26-12-05':302,'26-12-06':240,'26-12-07':352} },
-    { region:'경기', name:'하남 유닛', avg:474, daily:{'26-12-01':367,'26-12-02':385,'26-12-03':268,'26-12-04':488,'26-12-05':777,'26-12-06':589,'26-12-07':444} },
-    { region:'인천', name:'인천남동 유닛', avg:379, daily:{'26-12-01':282,'26-12-02':260,'26-12-03':227,'26-12-04':406,'26-12-05':598,'26-12-06':477,'26-12-07':400} },
-    { region:'인천', name:'인천미추홀 유닛', avg:330, daily:{'26-12-01':277,'26-12-02':277,'26-12-03':225,'26-12-04':451,'26-12-05':395,'26-12-06':265,'26-12-07':422} },
-    { region:'인천', name:'인천서구 유닛', avg:459, daily:{'26-12-01':309,'26-12-02':332,'26-12-03':357,'26-12-04':481,'26-12-05':691,'26-12-06':552,'26-12-07':492} },
-    { region:'충청', name:'아산 유닛', avg:269, daily:{'26-12-01':271,'26-12-02':275,'26-12-03':229,'26-12-04':241,'26-12-05':345,'26-12-06':286,'26-12-07':236} },
-    { region:'충청', name:'청주 유닛', avg:1002, daily:{'26-12-01':817,'26-12-02':777,'26-12-03':606,'26-12-04':950,'26-12-05':1546,'26-12-06':1243,'26-12-07':1075} },
-    { region:'충청', name:'청주 거점', avg:1018, daily:{'26-12-01':765,'26-12-02':777,'26-12-03':570,'26-12-04':1130,'26-12-05':1521,'26-12-06':1207,'26-12-07':1153} },
-    { region:'충청', name:'대덕 유닛', avg:320, daily:{'26-12-01':237,'26-12-02':240,'26-12-03':178,'26-12-04':363,'26-12-05':526,'26-12-06':377,'26-12-07':320} },
-    { region:'충청', name:'대전서구 유닛', avg:338, daily:{'26-12-01':247,'26-12-02':249,'26-12-03':203,'26-12-04':344,'26-12-05':536,'26-12-06':420,'26-12-07':369} }
-  ];
-
-  function parseNum(v) {
-    if (v === null || v === undefined) return NaN;
-    const cleaned = String(v).replace(/[^0-9.-]/g, '');
-    return cleaned === '' ? NaN : Number(cleaned);
-  }
-
-  function getWeekKeyFromDateStr(dateStr) {
-    const m = String(dateStr).match(/(\d{1,2})[-./](\d{1,2})$/);
-    if (!m) return null;
-    const day = Number(m[2]);
-    if (day >= 1 && day <= 6) return 'w1';
-    if (day >= 7 && day <= 13) return 'w2';
-    if (day >= 14 && day <= 20) return 'w3';
-    if (day >= 21 && day <= 27) return 'w4';
-    if (day >= 28 && day <= 31) return 'w5';
-    return null;
-  }
-
-  function getUnitPeriodAvg(unit, period) {
-    if (period === 'monthly') {
-      const vals = Object.values(unit.daily || {}).filter(v => !isNaN(v) && v > 0);
-      if (vals.length > 0) return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
-      return unit.avg;
-    }
-    const vals = Object.entries(unit.daily || {})
-      .filter(([dKey, val]) => getWeekKeyFromDateStr(dKey) === period && !isNaN(val) && val > 0)
-      .map(([, val]) => val);
-    if (vals.length === 0) return null;
-    return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
-  }
-
-  async function syncFromGoogleSheet() {
-    const statusEl = document.getElementById('syncStatus');
-    statusEl.className = 'sync-badge';
-    statusEl.textContent = '● 시트 데이터 동기화 중...';
-
-    try {
-      const res = await fetch(SHEET_API_URL, { redirect: 'follow' });
-      const sheets = await res.json();
-
-      Object.values(sheets).forEach(rows => {
-        if (!Array.isArray(rows)) return;
-        rows.forEach(row => {
-          const line = row.join(' ');
-          const nums = row.map(parseNum).filter(n => !isNaN(n));
-          if (!nums.length) return;
-          if (line.includes('출차') && line.includes('정시')) {
-            const cand = nums.find(n => n >= 80 && n <= 100);
-            if (cand) liveTargets.ontime = cand;
-          }
-          if (line.includes('오분류') || line.includes('오상차')) {
-            const cand = nums.find(n => n > 0 && n < 5);
-            if (cand) liveTargets.misload = cand;
-          }
-          if (line.includes('시간당') || line.includes('UPPH')) {
-            const cand = nums.find(n => n >= 50 && n <= 500);
-            if (cand) liveTargets.upph = cand;
-          }
-          if (line.includes('간선') && line.includes('단가')) {
-            const cand = nums.find(n => n >= 100 && n <= 3000);
-            if (cand) liveTargets.linehaul = cand;
-          }
-          if (line.includes('도급') && (line.includes('인건비') || line.includes('단가'))) {
-            const cand = nums.find(n => n >= 50 && n <= 2000);
-            if (cand) liveTargets.labor = cand;
-          }
-        });
-      });
-
-      const unitSheetKey = Object.keys(sheets).find(k => k.includes('유닛'));
-      if (unitSheetKey) {
-        const rows = sheets[unitSheetKey];
-        let dateColMap = {};
-        let nameColIdx = 1, avgColIdx = 2;
-        let curRegion = '';
-        const parsedUnits = [];
-
-        rows.forEach(row => {
-          const rowStr = row.join(' ');
-          if (rowStr.includes('유닛') && rowStr.includes('평균')) {
-            row.forEach((cell, idx) => {
-              const s = String(cell || '').trim();
-              if (s.includes('유닛')) nameColIdx = idx;
-              else if (s.includes('평균')) avgColIdx = idx;
-              else if (/\d{2}[-./]\d{2}[-./]\d{2}/.test(s)) dateColMap[idx] = s;
-            });
-            return;
-          }
-          const nameVal = String(row[nameColIdx] || '').trim();
-          const avgVal = parseNum(row[avgColIdx]);
-          if (nameVal.includes('서울')) curRegion = '서울';
-          else if (nameVal.includes('경기')) curRegion = '경기';
-          else if (nameVal.includes('인천')) curRegion = '인천';
-          else if (nameVal.includes('충청')) curRegion = '충청';
-          else if (curRegion && (nameVal.includes('유닛') || nameVal.includes('거점'))) {
-            const dailyObj = {};
-            Object.entries(dateColMap).forEach(([cIdx, dStr]) => {
-              const v = parseNum(row[Number(cIdx)]);
-              if (!isNaN(v) && v > 0) dailyObj[dStr] = v;
-            });
-            parsedUnits.push({
-              region: curRegion,
-              name: nameVal,
-              avg: !isNaN(avgVal) && avgVal > 0 ? Math.round(avgVal) : 0,
-              daily: dailyObj
-            });
-          }
-        });
-        if (parsedUnits.length >= 10) unitData = parsedUnits;
-      }
-
-      document.getElementById('dailyChartDesc').textContent =
-        `전체 물동량(푸른 막대) · 건당 간선비(목표 ₩${liveTargets.linehaul.toLocaleString()} 점선) · 건당 도급비(목표 ₩${liveTargets.labor.toLocaleString()} 점선)`;
-
-      statusEl.className = 'sync-badge live';
-      statusEl.textContent = `● 시트 실시간 연동됨 (${new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'})})`;
-    } catch (e) {
-      statusEl.className = 'sync-badge err';
-      statusEl.textContent = '● 시트 연결 대기 (배포 권한 확인 필요)';
-    }
-
-    switchPeriod(document.getElementById('periodSelect').value);
-  }
-
-  function buildPeriodView(period) {
-    const weekLabels = { w3:'3주차', w4:'4주차', w5:'5주차' };
-    const m = actualMetrics[period];
-    if (!m) {
-      const label = weekLabels[period] || period;
-      return {
-        cards: [
-          { title:'총 처리 물량 (Total Unit)', val:'0 건', sub:`${label} 데이터 대기중`, status:'neutral', badge:'대기중' },
-          { title:'출차 정시율', val:'-', sub:`목표: ${liveTargets.ontime.toFixed(1)}% 이상`, status:'neutral', badge:'-' },
-          { title:'인당 시간당 처리량 (UPPH)', val:'-', sub:`목표: ${liveTargets.upph.toFixed(1)} 이상`, status:'neutral', badge:'-' },
-          { title:'간선 건당단가', val:'-', sub:`목표: ${liveTargets.linehaul.toLocaleString()}원/건 이하`, status:'neutral', badge:'-' },
-          { title:'도급 건당단가', val:'-', sub:`목표: ${liveTargets.labor.toLocaleString()}원/건 이하`, status:'neutral', badge:'-' }
-        ],
-        rows: [
-          { cat:'출차', name:'출차 정시율', target:`${liveTargets.ontime.toFixed(1)}%`, actual:'-', pass:null },
-          { cat:'품질', name:'오분류·오상차율', target:`${liveTargets.misload}%`, actual:'-', pass:null },
-          { cat:'생산성', name:'인당 시간당 처리량', target:`${liveTargets.upph.toFixed(1)} 건/인·H`, actual:'-', pass:null },
-          { cat:'비용', name:'간선 건당단가', target:`${liveTargets.linehaul.toLocaleString()} 원/건`, actual:'-', pass:null },
-          { cat:'비용', name:'Unit당 도급 인건비', target:`${liveTargets.labor.toLocaleString()} 원/건`, actual:'-', pass:null },
-          { cat:'보조', name:'인당 평균 도급비', target:'-', actual:'-', pass:null },
-          { cat:'보조', name:'허브 귀책 파손', target:'-', actual:'-', pass:null }
+    let dashboardData = {
+      weekly: {
+        totalUnit: '173,629 건', onTimeRate: '97.0%', upph: '112.7 건/인·H', linehaulUnit: '444.7 원/건', laborUnit: '177 원/건',
+        kpis: [
+          { cat: '출차', name: '출차 정시율', target: '98.0%', actual: '97.0%', pass: false, guide: '정시 출차 준수' },
+          { cat: '품질', name: '오분류·오상차율', target: '0.01%', actual: '0.002%', pass: true, guide: '분류·상차 정확도 향상' },
+          { cat: '생산성', name: '인당 시간당 처리량', target: '150.0', actual: '112.7', pass: false, guide: '시간타임별 인력 배치 효율화' },
+          { cat: '비용', name: '간선 건당단가', target: '400', actual: '444.7', pass: false, guide: '추가 용차 최소화' },
+          { cat: '비용', name: 'Unit당 도급 인건비', target: '150', actual: '177', pass: false, guide: '도급 정산 원가 모니터링' },
+          { cat: '보조지표', name: '인당 평균 도급비', target: '-', actual: '101,156 원', pass: null, guide: '일당·시간제 투입 단가 점검' },
+          { cat: '보조지표', name: '허브 귀책 파손', target: '-', actual: '1 건', pass: null, guide: '허브 귀책 파손 감소' }
         ]
-      };
-    }
-
-    const passOntime = m.ontime >= liveTargets.ontime;
-    const passMisload = m.misload <= liveTargets.misload;
-    const passUpph = m.upph >= liveTargets.upph;
-    const passLinehaul = m.linehaul <= liveTargets.linehaul;
-    const passLabor = m.labor <= liveTargets.labor;
-
-    return {
-      cards: [
-        { title:'총 처리 물량 (Total Unit)', val:`${m.vol.toLocaleString()} 건`, sub:m.sub, status:'neutral', badge:m.badge },
-        { title:'출차 정시율', val:`${m.ontime.toFixed(1)} %`, sub:`목표: ${liveTargets.ontime.toFixed(1)}% 이상`, status:passOntime?'ok':'miss', badge:passOntime?'달성':'미달' },
-        { title:'인당 시간당 처리량 (UPPH)', val:`${m.upph.toFixed(1)} 건/인·H`, sub:`목표: ${liveTargets.upph.toFixed(1)} 이상`, status:passUpph?'ok':'miss', badge:passUpph?'달성':'미달' },
-        { title:'간선 건당단가', val:`${m.linehaul.toFixed(1)} 원/건`, sub:`목표: ${liveTargets.linehaul.toLocaleString()}원/건 이하`, status:passLinehaul?'ok':'miss', badge:passLinehaul?'달성':'미달' },
-        { title:'도급 건당단가', val:`${m.labor.toFixed(1)} 원/건`, sub:`목표: ${liveTargets.labor.toLocaleString()}원/건 이하`, status:passLabor?'ok':'miss', badge:passLabor?'달성':'미달' }
+      },
+      monthly: {
+        totalUnit: '197,345 건', onTimeRate: '97.5%', upph: '109.1 건/인·H', linehaulUnit: '455.2 원/건', laborUnit: '182 원/건',
+        kpis: [
+          { cat: '출차', name: '출차 정시율', target: '98.0%', actual: '97.5%', pass: false, guide: '정시 출차 준수' },
+          { cat: '품질', name: '오분류·오상차율', target: '0.01%', actual: '0.002%', pass: true, guide: '분류·상차 정확도 향상' },
+          { cat: '생산성', name: '인당 시간당 처리량', target: '150.0', actual: '109.1', pass: false, guide: '시간타임별 인력 배치 효율화' },
+          { cat: '비용', name: '간선 건당단가', target: '400', actual: '455.2', pass: false, guide: '추가 용차 최소화' },
+          { cat: '비용', name: 'Unit당 도급 인건비', target: '150', actual: '182', pass: false, guide: '도급 정산 원가 모니터링' },
+          { cat: '보조지표', name: '인당 평균 도급비', target: '-', actual: '101,367 원', pass: null, guide: '일당·시간제 투입 단가 점검' },
+          { cat: '보조지표', name: '허브 귀책 파손', target: '-', actual: '1 건', pass: null, guide: '허브 귀책 파손 감소' }
+        ]
+      },
+      daily: [
+        { date: '12-01 (화)', unit: 33155, staff: 53, hours: 272.0, banH: 6, joH: 36, arH: 195, specH: 35, upph: 121.9, onTime: 100.0, lastDep: '15:47 (인천미추홀)', errors: 3, laborCost: 5412000, laborUnit: 163, linehaulCost: 13049500, linehaulUnit: 392.4, inCost: 3264500, outCost: 8835000, retCost: 950000 },
+        { date: '12-02 (수)', unit: 34037, staff: 54, hours: 276.0, banH: 6, joH: 30, arH: 205, specH: 35, upph: 123.3, onTime: 95.0, lastDep: '16:31 (동탄 거점)', errors: 0, laborCost: 5489000, laborUnit: 161, linehaulCost: 13304500, linehaulUnit: 389.7, inCost: 3414500, outCost: 8940000, retCost: 950000 },
+        { date: '12-03 (목)', unit: 43537, staff: 56, hours: 277.0, banH: 6, joH: 35, arH: 201, specH: 35, upph: 157.2, onTime: 90.0, lastDep: '16:28 (김포 유닛)', errors: 0, laborCost: 5510200, laborUnit: 127, linehaulCost: 14494500, linehaulUnit: 332.0, inCost: 3714500, outCost: 9830000, retCost: 950000 },
+        { date: '12-04 (금)', unit: 23387, staff: 53, hours: 272.0, banH: 0, joH: 42, arH: 195, specH: 35, upph: 86.0, onTime: 100.0, lastDep: '15:43 (강동 거점)', errors: 1, laborCost: 5406000, laborUnit: 231, linehaulCost: 12334500, linehaulUnit: 527.4, inCost: 3174500, outCost: 8250000, retCost: 910000 },
+        { date: '12-05 (토)', unit: 16664, staff: 42, hours: 214.0, banH: 0, joH: 24, arH: 155, specH: 35, upph: 77.9, onTime: 97.4, lastDep: '17:19 (아산 유닛)', errors: 0, laborCost: 4258000, laborUnit: 256, linehaulCost: 9968500, linehaulUnit: 598.2, inCost: 2039500, outCost: 6989000, retCost: 940000 },
+        { date: '12-06 (일)', unit: 22849, staff: 45, hours: 230.0, banH: 0, joH: 30, arH: 165, specH: 35, upph: 99.3, onTime: 100.0, lastDep: '15:55 (송파 거점)', errors: 0, laborCost: 4575000, laborUnit: 200, linehaulCost: 9855500, linehaulUnit: 428.7, inCost: 2074500, outCost: 6781000, retCost: 1000000 },
+        { date: '12-07 (월)', unit: 23716, staff: 52, hours: 268.0, banH: 6, joH: 42, arH: 185, specH: 35, upph: 88.5, onTime: 100.0, lastDep: '15:32 (아산 유닛)', errors: 0, laborCost: 5335000, laborUnit: 225, linehaulCost: 12329500, linehaulUnit: 518.2, inCost: 3129500, outCost: 8250000, retCost: 950000 }
       ],
-      rows: [
-        { cat:'출차', name:'출차 정시율', target:`${liveTargets.ontime.toFixed(1)}%`, actual:`${m.ontime.toFixed(1)}%`, pass:passOntime },
-        { cat:'품질', name:'오분류·오상차율', target:`${liveTargets.misload}%`, actual:`${m.misload.toFixed(3)}%`, pass:passMisload },
-        { cat:'생산성', name:'인당 시간당 처리량', target:`${liveTargets.upph.toFixed(1)} 건/인·H`, actual:`${m.upph.toFixed(1)} 건/인·H`, pass:passUpph },
-        { cat:'비용', name:'간선 건당단가', target:`${liveTargets.linehaul.toLocaleString()} 원/건`, actual:`${m.linehaul.toFixed(1)} 원/건`, pass:passLinehaul },
-        { cat:'비용', name:'Unit당 도급 인건비', target:`${liveTargets.labor.toLocaleString()} 원/건`, actual:`${m.labor.toFixed(1)} 원/건`, pass:passLabor },
-        { cat:'보조', name:'인당 평균 도급비', target:'-', actual:`${m.avgLabor.toLocaleString()} 원/인`, pass:null },
-        { cat:'보조', name:'허브 귀책 파손', target:'-', actual:`${m.damage} 건`, pass:null }
+      sorter: [
+        { date: '12-01 (화)', unit: 33155, start: '11:14', end: '15:21', rates: [7.6, 23.0, 32.4, 40.0, 54.2, 63.9, 77.0, 90.4, 100.0] },
+        { date: '12-02 (수)', unit: 34037, start: '11:11', end: '15:27', rates: [10.2, 26.4, 35.0, 43.1, 54.7, 68.4, 80.9, 92.4, 100.0] },
+        { date: '12-03 (목)', unit: 43537, start: '10:45', end: '15:45', rates: [18.6, 31.0, 36.9, 45.2, 57.8, 69.8, 81.0, 90.0, 95.6] },
+        { date: '12-04 (금)', unit: 23387, start: '11:19', end: '15:23', rates: [8.3, 29.4, 30.7, 36.5, 46.3, 64.8, 74.4, 83.8, 100.0] },
+        { date: '12-05 (토)', unit: 16664, start: '11:14', end: '15:22', rates: [10.2, 30.3, 32.6, 39.0, 53.3, 72.9, 83.2, 90.6, 100.0] },
+        { date: '12-06 (일)', unit: 22849, start: '11:14', end: '15:08', rates: [10.1, 28.6, 37.9, 46.7, 58.4, 72.6, 88.5, 98.8, 100.0] },
+        { date: '12-07 (월)', unit: 23716, start: '11:15', end: '15:06', rates: [4.9, 12.7, 24.3, 33.8, 47.9, 58.3, 78.5, 96.5, 100.0] }
+      ],
+      unitDates: ['12-01', '12-02', '12-03', '12-04', '12-05', '12-06', '12-07'],
+      units: [
+        { region: '서울 지역', name: '강남 거점', avg: 265, vals: [196,202,186,282,411,312,266] },
+        { region: '서울 지역', name: '강동 거점', avg: 302, vals: [228,216,183,321,444,377,343] },
+        { region: '서울 지역', name: '강북 유닛', avg: 539, vals: [419,398,317,652,923,430,636] },
+        { region: '서울 지역', name: '강서 유닛', avg: 279, vals: [205,199,163,303,434,334,315] },
+        { region: '서울 지역', name: '광진 유닛', avg: 289, vals: [243,231,262,353,302,278,354] },
+        { region: '서울 지역', name: '금천 유닛', avg: 325, vals: [233,212,292,305,509,368,353] },
+        { region: '서울 지역', name: '구로 거점', avg: 436, vals: [316,279,244,479,647,563,524] },
+        { region: '서울 지역', name: '도봉 유닛', avg: 269, vals: [230,230,239,358,258,238,331] },
+        { region: '서울 지역', name: '동작 거점', avg: 391, vals: [366,338,326,349,413,191,751] },
+        { region: '서울 지역', name: '관악 유닛', avg: 265, vals: [191,170,222,257,374,340,298] },
+        { region: '서울 지역', name: '마포 유닛', avg: 308, vals: [286,266,210,399,325,263,410] },
+        { region: '서울 지역', name: '서초 유닛', avg: 325, vals: [238,252,220,400,452,364,351] },
+        { region: '서울 지역', name: '성동 거점', avg: 299, vals: [238,239,263,366,328,307,353] },
+        { region: '서울 지역', name: '송파 거점', avg: 259, vals: [233,226,184,341,277,241,310] },
+        { region: '서울 지역', name: '영등포 유닛', avg: 237, vals: [155,230,195,263,329,265,220] },
+        { region: '서울 지역', name: '용산 거점', avg: 450, vals: [337,301,366,496,663,537,451] },
+        { region: '경기 지역', name: '고양 유닛', avg: 235, vals: [178,168,134,264,344,294,264] },
+        { region: '경기 지역', name: '구리 유닛', avg: 460, vals: [385,365,313,516,421,630,587] },
+        { region: '경기 지역', name: '김포 유닛', avg: 404, vals: [496,439,400,328,411,412,340] },
+        { region: '경기 지역', name: '동탄 거점', avg: 381, vals: [326,351,269,406,604,259,451] },
+        { region: '경기 지역', name: '동탄 유닛', avg: 381, vals: [310,276,231,422,594,471,365] },
+        { region: '경기 지역', name: '부천 유닛', avg: 224, vals: [202,198,161,306,231,187,285] },
+        { region: '경기 지역', name: '분당 유닛', avg: 289, vals: [246,237,190,362,460,189,339] },
+        { region: '경기 지역', name: '안산 유닛', avg: 257, vals: [255,250,206,229,333,275,251] },
+        { region: '경기 지역', name: '안양 거점', avg: 446, vals: [392,360,306,560,554,427,525] },
+        { region: '경기 지역', name: '안양 유닛', avg: 3662, vals: [3479,3309,2769,3913,4071,3895,4196] },
+        { region: '경기 지역', name: '영통 유닛', avg: 322, vals: [260,230,190,392,487,353,345] },
+        { region: '경기 지역', name: '용인 유닛', avg: 184, vals: [153,139,112,197,269,224,194] },
+        { region: '경기 지역', name: '의정부 유닛', avg: 608, vals: [437,421,362,625,921,807,684] },
+        { region: '경기 지역', name: '일산 유닛', avg: 259, vals: [275,283,221,236,261,286,248] },
+        { region: '경기 지역', name: '팔달 거점', avg: 275, vals: [245,255,196,331,302,240,352] },
+        { region: '경기 지역', name: '하남 유닛', avg: 474, vals: [367,385,268,488,777,589,444] },
+        { region: '인천 지역', name: '인천남동 유닛', avg: 379, vals: [282,260,227,406,598,477,400] },
+        { region: '인천 지역', name: '인천미추홀 유닛', avg: 330, vals: [277,277,225,451,395,265,422] },
+        { region: '인천 지역', name: '인천서구 유닛', avg: 459, vals: [309,332,357,481,691,552,492] },
+        { region: '충청 지역', name: '아산 유닛', avg: 269, vals: [271,275,229,241,345,286,236] },
+        { region: '충청 지역', name: '청주 유닛', avg: 1002, vals: [817,777,606,950,1546,1243,1075] },
+        { region: '충청 지역', name: '청주 거점', avg: 1018, vals: [765,777,570,1130,1521,1207,1153] },
+        { region: '충청 지역', name: '대덕 유닛', avg: 320, vals: [237,240,178,363,526,377,320] },
+        { region: '충청 지역', name: '대전서구 유닛', avg: 338, vals: [247,249,203,344,536,420,369] }
       ]
     };
-  }
 
-  function getRankGradientColor(idx, total) {
-    const ratio = total <= 1 ? 0 : idx / (total - 1);
-    const stops = [
-      [230, 124, 115],
-      [244, 199, 195],
-      [226, 232, 240],
-      [183, 225, 205],
-      [87, 187, 138]
-    ];
-    const scaled = ratio * (stops.length - 1);
-    const i = Math.min(Math.floor(scaled), stops.length - 2);
-    const t = scaled - i;
-    const r = Math.round(stops[i][0] + (stops[i + 1][0] - stops[i][0]) * t);
-    const g = Math.round(stops[i][1] + (stops[i + 1][1] - stops[i][1]) * t);
-    const b = Math.round(stops[i][2] + (stops[i + 1][2] - stops[i][2]) * t);
-    return `rgb(${r}, ${g}, ${b})`;
-  }
+    const parseNum = (str) => {
+      if (typeof str === 'number') return str;
+      if (!str) return 0;
+      const cleaned = String(str).replace(/[^0-9.-]/g, '');
+      return parseFloat(cleaned) || 0;
+    };
 
-  let dailyChartInstance = null, unitChartInstance = null;
-  function renderDailyChart(filteredDaily) {
-    if (dailyChartInstance) dailyChartInstance.destroy();
-    const maxCost = Math.max(680, liveTargets.linehaul + 120, liveTargets.labor + 120);
-    dailyChartInstance = new Chart(document.getElementById('dailyChart'), {
-      type: 'bar',
-      data: {
-        labels: filteredDaily.map(d => d.date),
-        datasets: [
-          {
-            label: `건당 간선비 (목표 ₩${liveTargets.linehaul.toLocaleString()})`,
-            data: filteredDaily.map(d => d.linehaul),
-            type: 'line',
-            borderColor: '#e11d48',
-            backgroundColor: '#e11d48',
-            pointRadius: 4,
-            tension: 0.35,
-            yAxisID: 'yCost',
-            order: 1,
-            datalabels: { align:'top', anchor:'end', offset:4, color:'#be123c', backgroundColor:'rgba(255,255,255,0.96)', borderRadius:4, padding:{top:2,bottom:2,left:4,right:4}, font:{weight:'bold',size:11}, formatter:(v)=>'₩'+v.toFixed(1) }
-          },
-          {
-            label: `건당 도급비 (목표 ₩${liveTargets.labor.toLocaleString()})`,
-            data: filteredDaily.map(d => d.labor),
-            type: 'line',
-            borderColor: '#f59e0b',
-            backgroundColor: '#f59e0b',
-            pointRadius: 4,
-            tension: 0.35,
-            yAxisID: 'yCost',
-            order: 1,
-            datalabels: { align:'top', anchor:'end', offset:4, color:'#b45309', backgroundColor:'rgba(255,255,255,0.96)', borderRadius:4, padding:{top:2,bottom:2,left:4,right:4}, font:{weight:'bold',size:11}, formatter:(v)=>'₩'+v.toFixed(1) }
-          },
-          {
-            label: '전체 물동량 (건)',
-            data: filteredDaily.map(d => d.vol),
-            backgroundColor: 'rgba(59, 130, 246, 0.24)',
-            borderColor: 'rgba(59, 130, 246, 0.55)',
-            borderWidth: 1,
-            borderRadius: 5,
-            yAxisID: 'yVol',
-            order: 2,
-            datalabels: { display: false }
+    function applyLiveSheetPayload(payload) {
+      const s = payload.sheets || payload;
+      if (!s) return;
+
+      const parseSummary = (rows) => {
+        if (!rows || rows.length < 8) return null;
+        const vals = rows[4] || [];
+        const kpis = [];
+        for (let i = 7; i < rows.length; i++) {
+          const r = rows[i];
+          if (!r || !r[0] || !r[1]) continue;
+          kpis.push({
+            cat: r[0], name: r[1], target: r[2],
+            actual: r[4] && r[4] !== '%' && r[4] !== '원/건' && r[4] !== '건/인·H' ? `${r[3]} ${r[4]}` : r[3],
+            pass: r[5] === '달성' ? true : (r[5] === '미달' ? false : null),
+            guide: r[6] || ''
+          });
+        }
+        return {
+          totalUnit: vals[0] || '-', onTimeRate: vals[1] || '-', upph: vals[2] || '-',
+          linehaulUnit: vals[3] || '-', laborUnit: vals[4] || '-', kpis
+        };
+      };
+
+      const w = parseSummary(s['01_KPI_주간']);
+      const m = parseSummary(s['01_KPI_월간']);
+      if (w) dashboardData.weekly = w;
+      if (m) dashboardData.monthly = m;
+
+      const upphRows = s['02_UPPH'] || [];
+      const depRows = s['03_출차'] || [];
+      const lhRows = s['04_간선'] || [];
+      const dailyList = [];
+
+      for (let i = 5; i < upphRows.length; i++) {
+        const u = upphRows[i];
+        if (!u || !u[0]) continue;
+        const unit = parseNum(u[2]);
+        if (unit <= 0) continue;
+
+        const d = depRows[i - 2] || [];
+        const l = lhRows[i - 3] || [];
+        const retSum = parseNum(l[1]) + parseNum(l[2]) + parseNum(l[3]) + parseNum(l[4]);
+
+        dailyList.push({
+          date: `${u[0].replace(/^26\.\s*/, '')} (${u[1]})`,
+          unit,
+          staff: parseNum(u[24]),
+          banH: parseNum(u[25]),
+          joH: parseNum(u[26]),
+          arH: parseNum(u[27]),
+          specH: parseNum(u[28]),
+          hours: parseNum(u[29]),
+          upph: parseNum(u[30]),
+          laborCost: parseNum(u[31]),
+          laborUnit: parseNum(u[32]),
+          onTime: parseNum(d[7]),
+          lastDep: d[5] || '-',
+          errors: parseNum(d[8]) + parseNum(d[9]),
+          inCost: parseNum(l[5]),
+          outCost: parseNum(l[6]),
+          retCost: retSum,
+          linehaulCost: parseNum(l[7]),
+          linehaulUnit: parseNum(l[11])
+        });
+      }
+      if (dailyList.length > 0) dashboardData.daily = dailyList;
+
+      const sortRows = s['06_처리율'] || [];
+      const sorterList = [];
+      for (let i = 2; i < sortRows.length; i++) {
+        const r = sortRows[i];
+        if (!r || !r[1]) continue;
+        const unit = parseNum(r[5]);
+        if (unit <= 0) continue;
+        sorterList.push({
+          date: `${r[1].slice(5)} (${r[0]})`,
+          unit,
+          start: r[6] || '-',
+          end: r[7] || '-',
+          rates: [8,9,10,11,12,13,14,15,16].map(idx => parseNum(r[idx]))
+        });
+      }
+      if (sorterList.length > 0) dashboardData.sorter = sorterList;
+
+      const uRows = s['07_유닛별간선비'] || [];
+      if (uRows.length > 3) {
+        const header = uRows[1] || [];
+        const activeCols = [];
+        for (let c = 2; c < header.length; c++) {
+          if (header[c] && uRows[3] && parseNum(uRows[3][c]) > 0) {
+            activeCols.push({ idx: c, label: header[c].replace(/^26-/, '') });
           }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        layout: { padding: { top: 20 } },
-        scales: {
-          yVol: { type:'linear', position:'left', title:{display:true,text:'물량(건)'} },
-          yCost: { type:'linear', position:'right', suggestedMax:maxCost, grid:{drawOnChartArea:false}, title:{display:true,text:'단가(원/건)'} }
+        }
+        if (activeCols.length > 0) {
+          dashboardData.unitDates = activeCols.map(x => x.label);
+          let curRegion = '기타';
+          const parsedUnits = [];
+          for (let r = 2; r < uRows.length; r++) {
+            const row = uRows[r];
+            if (!row || !row[0]) continue;
+            if (!row[1]) { curRegion = row[0].trim(); continue; }
+            parsedUnits.push({
+              region: curRegion,
+              name: row[0].trim(),
+              avg: parseNum(row[1]),
+              vals: activeCols.map(c => parseNum(row[c.idx]))
+            });
+          }
+          if (parsedUnits.length > 0) dashboardData.units = parsedUnits;
         }
       }
-    });
-  }
 
-  function switchPeriod(period) {
-    const data = buildPeriodView(period);
-    document.getElementById('kpiCards').innerHTML = data.cards.map(c => `<div class="kpi-card"><div class="kpi-top"><span class="kpi-title">${c.title}</span><span class="badge ${c.status}">${c.badge}</span></div><div class="kpi-body"><div class="kpi-val">${c.val}</div><div class="kpi-sub">${c.sub}</div></div></div>`).join('');
-    document.getElementById('kpiTableBody').innerHTML = data.rows.map(r => `<tr><td style="text-align:left;">${r.cat}</td><td style="text-align:left;"><strong>${r.name}</strong></td><td style="text-align:right;">${r.target}</td><td style="text-align:right;"><b>${r.actual}</b></td><td style="text-align:center;">${r.pass===null?'<span class="badge neutral">참고용</span>':(r.pass?'<span class="badge ok">달성</span>':'<span class="badge miss">미달</span>')}</td></tr>`).join('');
-    const filteredDaily = period === 'monthly' ? allDailyData : allDailyData.filter(d => d.week === period);
-    renderDailyChart(filteredDaily);
-    document.getElementById('dailyTableBody').innerHTML = filteredDaily.length
-      ? filteredDaily.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">₩${d.linehaul.toFixed(1)}</b></td><td style="text-align:right;"><b style="color:#b45309;">₩${d.labor.toFixed(1)}</b></td></tr>`).join('')
-      : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:24px;">집계된 일별 데이터가 없습니다.</td></tr>`;
-    updateUnitSection();
-  }
-
-  function updateUnitSection() {
-    const period = document.getElementById('periodSelect').value;
-    const periodNames = {
-      monthly: '월간 누적 (12/01 ~ 12/31)',
-      w1: '1주차 (12/01 ~ 12/06)',
-      w2: '2주차 (12/07 ~ 12/13)',
-      w3: '3주차 (12/14 ~ 12/20)',
-      w4: '4주차 (12/21 ~ 12/27)',
-      w5: '5주차 (12/28 ~ 12/31)'
-    };
-    document.getElementById('unitChartDesc').textContent = `07_유닛별간선비 시트 기준 · ${periodNames[period]} 평균 단가`;
-
-    const region = document.getElementById('regionFilter').value;
-    const keyword = document.getElementById('unitSearch').value.trim();
-
-    const computed = unitData
-      .filter(u => (region === 'ALL' || u.region === region) && u.name.includes(keyword))
-      .map(u => ({ ...u, periodAvg: getUnitPeriodAvg(u, period) }));
-
-    const validItems = computed.filter(u => u.periodAvg !== null).sort((a, b) => b.periodAvg - a.periodAvg);
-
-    if (validItems.length === 0) {
-      document.getElementById('unitTableBody').innerHTML =
-        `<tr><td colspan="3" style="text-align:center;color:#64748b;padding:24px;">해당 기간에 집계된 유닛 단가 데이터가 없습니다.</td></tr>`;
-      if (unitChartInstance) unitChartInstance.destroy();
-      return;
+      const timeLabel = payload.updatedAt || new Date().toLocaleTimeString('ko-KR');
+      document.getElementById('syncStatusText').textContent = `구글 시트 실시간 연동 완료 · 최근 동기화: ${timeLabel}`;
     }
 
-    document.getElementById('unitTableBody').innerHTML = validItems
-      .map(u => `<tr><td style="text-align:left;">${u.region}</td><td style="text-align:left;"><strong>${u.name}</strong></td><td style="text-align:right;"><b>₩${u.periodAvg.toLocaleString()}</b></td></tr>`)
-      .join('');
+    async function fetchLiveSheetData() {
+      const savedUrl = localStorage.getItem('hub_kpi_script_url') || DEFAULT_APPS_SCRIPT_URL;
+      if (!savedUrl) return;
 
-    const showLabels = validItems.length <= 16;
-    const rankColors = validItems.map((_, idx) => getRankGradientColor(idx, validItems.length));
+      const btn = document.getElementById('refreshBtn');
+      const status = document.getElementById('syncStatusText');
+      btn.disabled = true;
+      status.textContent = '구글 시트에서 최신 데이터를 불러오는 중...';
 
-    if (unitChartInstance) unitChartInstance.destroy();
-    unitChartInstance = new Chart(document.getElementById('unitChart'), {
-      type: 'bar',
-      data: {
-        labels: validItems.map(u => u.name.replace(' 유닛', '').replace(' 거점', '(거)')),
-        datasets: [{
-          label: '유닛별 건당단가 (원)',
-          data: validItems.map(u => u.periodAvg),
-          backgroundColor: rankColors,
-          borderColor: 'rgba(100, 116, 139, 0.25)',
-          borderWidth: 1,
-          borderRadius: 4,
-          datalabels: {
-            display: showLabels,
-            align: 'end',
-            anchor: 'end',
-            offset: 2,
-            color: '#1e3a5f',
-            font: { weight: 'bold', size: 10 },
-            formatter: (v) => '₩' + v.toLocaleString()
-          }
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        layout: { padding: { top: showLabels ? 18 : 6 } },
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              title: (items) => validItems[items[0].dataIndex].name + ' (' + validItems[items[0].dataIndex].region + ')',
-              label: (ctx) => ` ${periodNames[period]} 평균: ₩${ctx.raw.toLocaleString()}`
-            }
-          }
-        },
-        scales: {
-          x: {
-            ticks: { autoSkip: false, maxRotation: 55, minRotation: 55, font: { size: 10 } },
-            grid: { display: false }
-          },
-          y: {
-            beginAtZero: true,
-            ticks: { font: { size: 10 } }
-          }
-        }
+      try {
+        const res = await fetch(savedUrl);
+        const json = await res.json();
+        applyLiveSheetPayload(json);
+        renderAll();
+      } catch (err) {
+        console.error(err);
+        status.textContent = '⚠️ 시트 연동 오류 (Apps Script 새 버전 배포 여부를 확인하세요)';
+      } finally {
+        btn.disabled = false;
       }
-    });
-  }
+    }
 
-  switchPeriod('monthly');
-  syncFromGoogleSheet();
-</script>
+    function openConfigModal() {
+      document.getElementById('scriptUrlInput').value = localStorage.getItem('hub_kpi_script_url') || DEFAULT_APPS_SCRIPT_URL;
+      document.getElementById('configModal').classList.replace('hidden', 'flex');
+    }
+    function closeConfigModal() {
+      document.getElementById('configModal').classList.replace('flex', 'hidden');
+    }
+    function saveScriptUrl() {
+      const url = document.getElementById('scriptUrlInput').value.trim();
+      if (!url) return alert('Apps Script 웹 앱 URL을 입력해 주세요.');
+      localStorage.setItem('hub_kpi_script_url', url);
+      closeConfigModal();
+      fetchLiveSheetData();
+    }
+
+    function switchTab(tab) {
+      ['overview', 'daily', 'sorter', 'units'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`tab-${t}`).classList.toggle('active', t === tab);
+      });
+    }
+
+    function setPeriod(p) {
+      currentPeriod = p;
+      document.getElementById('period-weekly').className = p === 'weekly'
+        ? 'px-3.5 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition'
+        : 'px-3.5 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('period-monthly').className = p === 'monthly'
+        ? 'px-3.5 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition'
+        : 'px-3.5 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      renderOverview();
+    }
+
+    function renderOverview() {
+      const data = dashboardData[currentPeriod];
+      document.getElementById('periodBadgeLabel').textContent = currentPeriod === 'weekly' ? '기준: 주간 누적 (1주차)' : '기준: 월간 누적 (12월)';
+
+      const cards = [
+        { title: '총 처리 물량 (Total Unit)', value: data.totalUnit, sub: 'AGV + Manual 합계', badge: '누적 실적', color: 'indigo' },
+        { title: '출차 정시율', value: data.onTimeRate, sub: '목표: 98.0% 이상', badge: parseNum(data.onTimeRate) >= 98 ? '달성' : '미달', color: parseNum(data.onTimeRate) >= 98 ? 'emerald' : 'rose' },
+        { title: '인당 시간당 처리량 (UPPH)', value: data.upph, sub: '목표: 150.0 건/인·H 이상', badge: parseNum(data.upph) >= 150 ? '달성' : '미달', color: parseNum(data.upph) >= 150 ? 'emerald' : 'rose' },
+        { title: '간선 건당단가', value: data.linehaulUnit, sub: '목표: 400 원/건 이하', badge: parseNum(data.linehaulUnit) <= 400 ? '달성' : '미달', color: parseNum(data.linehaulUnit) <= 400 ? 'emerald' : 'rose' },
+        { title: '도급 건당단가', value: data.laborUnit, sub: '목표: 150 원/건 이하', badge: parseNum(data.laborUnit) <= 150 ? '달성' : '미달', color: parseNum(data.laborUnit) <= 150 ? 'emerald' : 'rose' }
+      ];
+
+      document.getElementById('kpiCardsGrid').innerHTML = cards.map(c => {
+        const badgeStyle = c.color === 'emerald' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : c.color === 'rose' ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        return `
+          <div class="card p-4 flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <span class="text-xs font-semibold text-slate-500">${c.title}</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold border ${badgeStyle}">${c.badge}</span>
+            </div>
+            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums tracking-tight my-1">${c.value}</div>
+            <div class="text-[11px] text-slate-400">${c.sub}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('kpiDetailTableBody').innerHTML = data.kpis.map(k => {
+        const statusHtml = k.pass === true
+          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">달성</span>'
+          : k.pass === false
+          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">미달</span>'
+          : '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">참고용</span>';
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-5 py-3 font-medium text-slate-600">${k.cat}</td>
+            <td class="px-5 py-3 font-bold text-slate-900">${k.name}</td>
+            <td class="px-5 py-3 text-right tabular-nums text-slate-600">${k.target}</td>
+            <td class="px-5 py-3 text-right tabular-nums font-bold text-slate-900">${k.actual}</td>
+            <td class="px-5 py-3 text-center">${statusHtml}</td>
+            <td class="px-5 py-3 text-slate-600 text-xs">${k.guide}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderCharts() {
+      Object.values(charts).forEach(c => c.destroy());
+      const d = dashboardData.daily;
+      const labels = d.map(x => x.date);
+
+      charts.volUpph = new Chart(document.getElementById('chartVolumeUpph'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: '처리 물량 (Unit)', data: d.map(x => x.unit), backgroundColor: 'rgba(99, 102, 241, 0.75)', borderRadius: 6, yAxisID: 'y' },
+            { label: 'UPPH (건/인·H)', data: d.map(x => x.upph), type: 'line', borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2.5, tension: 0.3, yAxisID: 'y1' }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { position: 'left', beginAtZero: true }, y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false } } } }
+      });
+
+      charts.unitCosts = new Chart(document.getElementById('chartUnitCosts'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: '간선 건당단가 (목표 400원)', data: d.map(x => x.linehaulUnit), borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)', fill: true, tension: 0.3 },
+            { label: '도급 건당단가 (목표 150원)', data: d.map(x => x.laborUnit), borderColor: '#0ea5e9', backgroundColor: 'rgba(14,165,233,0.1)', fill: true, tension: 0.3 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+
+      charts.manHours = new Chart(document.getElementById('chartManHours'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: '반장(H)', data: d.map(x => x.banH), backgroundColor: '#1e293b' },
+            { label: '조장(H)', data: d.map(x => x.joH), backgroundColor: '#6366f1' },
+            { label: 'AR(H)', data: d.map(x => x.arH), backgroundColor: '#38bdf8' },
+            { label: '이형(H)', data: d.map(x => x.specH), backgroundColor: '#94a3b8' }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
+      });
+
+      charts.lhBreakdown = new Chart(document.getElementById('chartLinehaulBreakdown'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: '출고 간선', data: d.map(x => x.outCost), backgroundColor: '#4f46e5' },
+            { label: '입고 간선', data: d.map(x => x.inCost), backgroundColor: '#06b6d4' },
+            { label: '반품 간선', data: d.map(x => x.retCost), backgroundColor: '#f59e0b' }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
+      });
+
+      const sLabels = ['11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30'];
+      const palette = ['#6366f1', '#0ea5e9', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+      charts.sorter = new Chart(document.getElementById('chartSorterCurve'), {
+        type: 'line',
+        data: {
+          labels: sLabels,
+          datasets: dashboardData.sorter.map((item, idx) => ({
+            label: `${item.date} (${item.unit.toLocaleString()}건)`,
+            data: item.rates,
+            borderColor: palette[idx % palette.length],
+            borderWidth: 2,
+            tension: 0.25
+          }))
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 105 } } }
+      });
+    }
+
+    function renderDailyAndSorterTables() {
+      document.getElementById('dailyMergedTableBody').innerHTML = dashboardData.daily.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5 font-semibold text-slate-800">${r.date}</td>
+          <td class="px-4 py-2.5 text-right font-bold">${r.unit.toLocaleString()}</td>
+          <td class="px-4 py-2.5 text-right">${r.staff}명</td>
+          <td class="px-4 py-2.5 text-right">${r.hours.toFixed(1)}H</td>
+          <td class="px-4 py-2.5 text-right font-bold ${r.upph >= 150 ? 'text-emerald-600' : 'text-rose-600'}">${r.upph.toFixed(1)}</td>
+          <td class="px-4 py-2.5 text-right font-semibold ${r.onTime >= 98 ? 'text-emerald-600' : 'text-amber-600'}">${r.onTime.toFixed(1)}%</td>
+          <td class="px-4 py-2.5 text-center text-xs text-slate-500">${r.lastDep}</td>
+          <td class="px-4 py-2.5 text-right">${r.errors}건</td>
+          <td class="px-4 py-2.5 text-right font-semibold ${r.laborUnit <= 150 ? 'text-emerald-600' : 'text-rose-600'}">₩${Math.round(r.laborUnit)}</td>
+          <td class="px-4 py-2.5 text-right font-semibold ${r.linehaulUnit <= 400 ? 'text-emerald-600' : 'text-rose-600'}">₩${r.linehaulUnit.toFixed(1)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('sorterTableBody').innerHTML = dashboardData.sorter.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2.5 font-semibold text-slate-800">${r.date}</td>
+          <td class="px-3 py-2.5 text-right font-bold">${r.unit.toLocaleString()}</td>
+          <td class="px-3 py-2.5 text-center text-slate-600">${r.start}</td>
+          <td class="px-3 py-2.5 text-center text-slate-600">${r.end}</td>
+          ${r.rates.map(v => `<td class="px-3 py-2.5 text-right ${v >= 100 ? 'text-emerald-600 font-bold' : ''}">${v.toFixed(1)}%</td>`).join('')}
+        </tr>
+      `).join('');
+    }
+
+    function renderUnitsView() {
+      const region = document.getElementById('regionFilter').value;
+      const keyword = document.getElementById('unitSearchInput').value.trim().toLowerCase();
+
+      const filtered = dashboardData.units
+        .filter(u => (region === 'ALL' || u.region === region) && (!keyword || u.name.toLowerCase().includes(keyword)))
+        .sort((a, b) => b.avg - a.avg);
+
+      if (charts.unitBar) charts.unitBar.destroy();
+      charts.unitBar = new Chart(document.getElementById('chartUnitBar'), {
+        type: 'bar',
+        data: {
+          labels: filtered.map(u => u.name),
+          datasets: [{
+            label: '평균 간선 건당단가 (원)',
+            data: filtered.map(u => u.avg),
+            backgroundColor: filtered.map(u => u.avg > 400 ? '#ef4444' : '#3b82f6'),
+            borderRadius: 4
+          }]
+        },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      document.getElementById('unitsTableHead').innerHTML = `
+        <tr>
+          <th class="px-4 py-3">권역</th>
+          <th class="px-4 py-3">유닛 / 거점명</th>
+          <th class="px-4 py-3 text-right">평균 단가</th>
+          ${dashboardData.unitDates.map(d => `<th class="px-3 py-3 text-right">${d}</th>`).join('')}
+        </tr>
+      `;
+
+      document.getElementById('unitsTableBody').innerHTML = filtered.map(u => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5 text-xs text-slate-500">${u.region}</td>
+          <td class="px-4 py-2.5 font-bold text-slate-800">${u.name}</td>
+          <td class="px-4 py-2.5 text-right font-extrabold ${u.avg > 400 ? 'text-rose-600' : 'text-slate-900'}">₩${u.avg.toLocaleString()}</td>
+          ${u.vals.map(v => `<td class="px-3 py-2.5 text-right text-slate-600">₩${v.toLocaleString()}</td>`).join('')}
+        </tr>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderOverview();
+      renderCharts();
+      renderDailyAndSorterTables();
+      renderUnitsView();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      fetchLiveSheetData();
+    });
+  </script>
 </body>
 </html>
