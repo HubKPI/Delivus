@@ -276,8 +276,8 @@
 
     <div class="panel">
       <div class="panel-header">
-        <h2>유닛별 건당단가 (전체 한눈에 보기)</h2>
-        <p class="desc">07_유닛별간선비 시트 평균 단가 기준 (코랄 레드 → 소프트 아이보리 → 민트 그린 그라데이션)</p>
+        <h2>유닛별 건당단가 (기간별 평균 비교)</h2>
+        <p id="unitChartDesc" class="desc">07_유닛별간선비 시트 기준 · 월간 누적 평균 단가</p>
       </div>
       <div class="panel-content">
         <div class="filter-bar">
@@ -302,7 +302,7 @@
               <tr>
                 <th style="text-align:left;">권역</th>
                 <th style="text-align:left;">유닛 이름</th>
-                <th style="text-align:right;">유닛별 건당단가</th>
+                <th style="text-align:right;">기간 평균단가</th>
               </tr>
             </thead>
             <tbody id="unitTableBody"></tbody>
@@ -388,23 +388,81 @@
     w2:      { vol: 23716,  sub: '2주차 (12/07 기준)', badge: '2주차', ontime: 100.0, misload: 0.000, upph: 88.5, linehaul: 518.2, labor: 225.0, avgLabor: 102596, damage: 0 }
   };
 
+  /* 07_유닛별간선비 일자별(12/01~12/07) 데이터 내장 + 실시간 시트 동기화 지원 */
   let unitData = [
-    { region:'서울', name:'강남 거점', avg:265 },{ region:'서울', name:'강동 거점', avg:302 },{ region:'서울', name:'강북 유닛', avg:539 },{ region:'서울', name:'강서 유닛', avg:279 },
-    { region:'서울', name:'광진 유닛', avg:289 },{ region:'서울', name:'금천 유닛', avg:325 },{ region:'서울', name:'구로 거점', avg:436 },{ region:'서울', name:'도봉 유닛', avg:269 },
-    { region:'서울', name:'동작 거점', avg:391 },{ region:'서울', name:'관악 유닛', avg:265 },{ region:'서울', name:'마포 유닛', avg:308 },{ region:'서울', name:'서초 유닛', avg:325 },
-    { region:'서울', name:'성동 거점', avg:299 },{ region:'서울', name:'송파 거점', avg:259 },{ region:'서울', name:'영등포 유닛', avg:237 },{ region:'서울', name:'용산 거점', avg:450 },
-    { region:'경기', name:'고양 유닛', avg:235 },{ region:'경기', name:'구리 유닛', avg:460 },{ region:'경기', name:'김포 유닛', avg:404 },{ region:'경기', name:'동탄 거점', avg:381 },
-    { region:'경기', name:'동탄 유닛', avg:381 },{ region:'경기', name:'부천 유닛', avg:224 },{ region:'경기', name:'분당 유닛', avg:289 },{ region:'경기', name:'안산 유닛', avg:257 },
-    { region:'경기', name:'안양 거점', avg:446 },{ region:'경기', name:'안양 유닛', avg:3662 },{ region:'경기', name:'영통 유닛', avg:322 },{ region:'경기', name:'용인 유닛', avg:184 },
-    { region:'경기', name:'의정부 유닛', avg:608 },{ region:'경기', name:'일산 유닛', avg:259 },{ region:'경기', name:'팔달 거점', avg:275 },{ region:'경기', name:'하남 유닛', avg:474 },
-    { region:'인천', name:'인천남동 유닛', avg:379 },{ region:'인천', name:'인천미추홀 유닛', avg:330 },{ region:'인천', name:'인천서구 유닛', avg:459 },
-    { region:'충청', name:'아산 유닛', avg:269 },{ region:'충청', name:'청주 유닛', avg:1002 },{ region:'충청', name:'청주 거점', avg:1018 },{ region:'충청', name:'대덕 유닛', avg:320 },{ region:'충청', name:'대전서구 유닛', avg:338 }
+    { region:'서울', name:'강남 거점', avg:265, daily:{'26-12-01':196,'26-12-02':202,'26-12-03':186,'26-12-04':282,'26-12-05':411,'26-12-06':312,'26-12-07':266} },
+    { region:'서울', name:'강동 거점', avg:302, daily:{'26-12-01':228,'26-12-02':216,'26-12-03':183,'26-12-04':321,'26-12-05':444,'26-12-06':377,'26-12-07':343} },
+    { region:'서울', name:'강북 유닛', avg:539, daily:{'26-12-01':419,'26-12-02':398,'26-12-03':317,'26-12-04':652,'26-12-05':923,'26-12-06':430,'26-12-07':636} },
+    { region:'서울', name:'강서 유닛', avg:279, daily:{'26-12-01':205,'26-12-02':199,'26-12-03':163,'26-12-04':303,'26-12-05':434,'26-12-06':334,'26-12-07':315} },
+    { region:'서울', name:'광진 유닛', avg:289, daily:{'26-12-01':243,'26-12-02':231,'26-12-03':262,'26-12-04':353,'26-12-05':302,'26-12-06':278,'26-12-07':354} },
+    { region:'서울', name:'금천 유닛', avg:325, daily:{'26-12-01':233,'26-12-02':212,'26-12-03':292,'26-12-04':305,'26-12-05':509,'26-12-06':368,'26-12-07':353} },
+    { region:'서울', name:'구로 거점', avg:436, daily:{'26-12-01':316,'26-12-02':279,'26-12-03':244,'26-12-04':479,'26-12-05':647,'26-12-06':563,'26-12-07':524} },
+    { region:'서울', name:'도봉 유닛', avg:269, daily:{'26-12-01':230,'26-12-02':230,'26-12-03':239,'26-12-04':358,'26-12-05':258,'26-12-06':238,'26-12-07':331} },
+    { region:'서울', name:'동작 거점', avg:391, daily:{'26-12-01':366,'26-12-02':338,'26-12-03':326,'26-12-04':349,'26-12-05':413,'26-12-06':191,'26-12-07':751} },
+    { region:'서울', name:'관악 유닛', avg:265, daily:{'26-12-01':191,'26-12-02':170,'26-12-03':222,'26-12-04':257,'26-12-05':374,'26-12-06':340,'26-12-07':298} },
+    { region:'서울', name:'마포 유닛', avg:308, daily:{'26-12-01':286,'26-12-02':266,'26-12-03':210,'26-12-04':399,'26-12-05':325,'26-12-06':263,'26-12-07':410} },
+    { region:'서울', name:'서초 유닛', avg:325, daily:{'26-12-01':238,'26-12-02':252,'26-12-03':220,'26-12-04':400,'26-12-05':452,'26-12-06':364,'26-12-07':351} },
+    { region:'서울', name:'성동 거점', avg:299, daily:{'26-12-01':238,'26-12-02':239,'26-12-03':263,'26-12-04':366,'26-12-05':328,'26-12-06':307,'26-12-07':353} },
+    { region:'서울', name:'송파 거점', avg:259, daily:{'26-12-01':233,'26-12-02':226,'26-12-03':184,'26-12-04':341,'26-12-05':277,'26-12-06':241,'26-12-07':310} },
+    { region:'서울', name:'영등포 유닛', avg:237, daily:{'26-12-01':155,'26-12-02':230,'26-12-03':195,'26-12-04':263,'26-12-05':329,'26-12-06':265,'26-12-07':220} },
+    { region:'서울', name:'용산 거점', avg:450, daily:{'26-12-01':337,'26-12-02':301,'26-12-03':366,'26-12-04':496,'26-12-05':663,'26-12-06':537,'26-12-07':451} },
+    { region:'경기', name:'고양 유닛', avg:235, daily:{'26-12-01':178,'26-12-02':168,'26-12-03':134,'26-12-04':264,'26-12-05':344,'26-12-06':294,'26-12-07':264} },
+    { region:'경기', name:'구리 유닛', avg:460, daily:{'26-12-01':385,'26-12-02':365,'26-12-03':313,'26-12-04':516,'26-12-05':421,'26-12-06':630,'26-12-07':587} },
+    { region:'경기', name:'김포 유닛', avg:404, daily:{'26-12-01':496,'26-12-02':439,'26-12-03':400,'26-12-04':328,'26-12-05':411,'26-12-06':412,'26-12-07':340} },
+    { region:'경기', name:'동탄 거점', avg:381, daily:{'26-12-01':326,'26-12-02':351,'26-12-03':269,'26-12-04':406,'26-12-05':604,'26-12-06':259,'26-12-07':451} },
+    { region:'경기', name:'동탄 유닛', avg:381, daily:{'26-12-01':310,'26-12-02':276,'26-12-03':231,'26-12-04':422,'26-12-05':594,'26-12-06':471,'26-12-07':365} },
+    { region:'경기', name:'부천 유닛', avg:224, daily:{'26-12-01':202,'26-12-02':198,'26-12-03':161,'26-12-04':306,'26-12-05':231,'26-12-06':187,'26-12-07':285} },
+    { region:'경기', name:'분당 유닛', avg:289, daily:{'26-12-01':246,'26-12-02':237,'26-12-03':190,'26-12-04':362,'26-12-05':460,'26-12-06':189,'26-12-07':339} },
+    { region:'경기', name:'안산 유닛', avg:257, daily:{'26-12-01':255,'26-12-02':250,'26-12-03':206,'26-12-04':229,'26-12-05':333,'26-12-06':275,'26-12-07':251} },
+    { region:'경기', name:'안양 거점', avg:446, daily:{'26-12-01':392,'26-12-02':360,'26-12-03':306,'26-12-04':560,'26-12-05':554,'26-12-06':427,'26-12-07':525} },
+    { region:'경기', name:'안양 유닛', avg:3662, daily:{'26-12-01':3479,'26-12-02':3309,'26-12-03':2769,'26-12-04':3913,'26-12-05':4071,'26-12-06':3895,'26-12-07':4196} },
+    { region:'경기', name:'영통 유닛', avg:322, daily:{'26-12-01':260,'26-12-02':230,'26-12-03':190,'26-12-04':392,'26-12-05':487,'26-12-06':353,'26-12-07':345} },
+    { region:'경기', name:'용인 유닛', avg:184, daily:{'26-12-01':153,'26-12-02':139,'26-12-03':112,'26-12-04':197,'26-12-05':269,'26-12-06':224,'26-12-07':194} },
+    { region:'경기', name:'의정부 유닛', avg:608, daily:{'26-12-01':437,'26-12-02':421,'26-12-03':362,'26-12-04':625,'26-12-05':921,'26-12-06':807,'26-12-07':684} },
+    { region:'경기', name:'일산 유닛', avg:259, daily:{'26-12-01':275,'26-12-02':283,'26-12-03':221,'26-12-04':236,'26-12-05':261,'26-12-06':286,'26-12-07':248} },
+    { region:'경기', name:'팔달 거점', avg:275, daily:{'26-12-01':245,'26-12-02':255,'26-12-03':196,'26-12-04':331,'26-12-05':302,'26-12-06':240,'26-12-07':352} },
+    { region:'경기', name:'하남 유닛', avg:474, daily:{'26-12-01':367,'26-12-02':385,'26-12-03':268,'26-12-04':488,'26-12-05':777,'26-12-06':589,'26-12-07':444} },
+    { region:'인천', name:'인천남동 유닛', avg:379, daily:{'26-12-01':282,'26-12-02':260,'26-12-03':227,'26-12-04':406,'26-12-05':598,'26-12-06':477,'26-12-07':400} },
+    { region:'인천', name:'인천미추홀 유닛', avg:330, daily:{'26-12-01':277,'26-12-02':277,'26-12-03':225,'26-12-04':451,'26-12-05':395,'26-12-06':265,'26-12-07':422} },
+    { region:'인천', name:'인천서구 유닛', avg:459, daily:{'26-12-01':309,'26-12-02':332,'26-12-03':357,'26-12-04':481,'26-12-05':691,'26-12-06':552,'26-12-07':492} },
+    { region:'충청', name:'아산 유닛', avg:269, daily:{'26-12-01':271,'26-12-02':275,'26-12-03':229,'26-12-04':241,'26-12-05':345,'26-12-06':286,'26-12-07':236} },
+    { region:'충청', name:'청주 유닛', avg:1002, daily:{'26-12-01':817,'26-12-02':777,'26-12-03':606,'26-12-04':950,'26-12-05':1546,'26-12-06':1243,'26-12-07':1075} },
+    { region:'충청', name:'청주 거점', avg:1018, daily:{'26-12-01':765,'26-12-02':777,'26-12-03':570,'26-12-04':1130,'26-12-05':1521,'26-12-06':1207,'26-12-07':1153} },
+    { region:'충청', name:'대덕 유닛', avg:320, daily:{'26-12-01':237,'26-12-02':240,'26-12-03':178,'26-12-04':363,'26-12-05':526,'26-12-06':377,'26-12-07':320} },
+    { region:'충청', name:'대전서구 유닛', avg:338, daily:{'26-12-01':247,'26-12-02':249,'26-12-03':203,'26-12-04':344,'26-12-05':536,'26-12-06':420,'26-12-07':369} }
   ];
 
   function parseNum(v) {
     if (v === null || v === undefined) return NaN;
     const cleaned = String(v).replace(/[^0-9.-]/g, '');
     return cleaned === '' ? NaN : Number(cleaned);
+  }
+
+  /* 날짜 문자열('26-12-01' 등)로부터 주차('w1'~'w5') 판별 */
+  function getWeekKeyFromDateStr(dateStr) {
+    const m = String(dateStr).match(/(\d{1,2})[-./](\d{1,2})$/);
+    if (!m) return null;
+    const day = Number(m[2]);
+    if (day >= 1 && day <= 6) return 'w1';
+    if (day >= 7 && day <= 13) return 'w2';
+    if (day >= 14 && day <= 20) return 'w3';
+    if (day >= 21 && day <= 27) return 'w4';
+    if (day >= 28 && day <= 31) return 'w5';
+    return null;
+  }
+
+  /* 선택된 조회 기간에 맞춰 각 유닛의 평균 단가 계산 */
+  function getUnitPeriodAvg(unit, period) {
+    if (period === 'monthly') {
+      const vals = Object.values(unit.daily || {}).filter(v => !isNaN(v) && v > 0);
+      if (vals.length > 0) return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+      return unit.avg;
+    }
+    const vals = Object.entries(unit.daily || {})
+      .filter(([dKey, val]) => getWeekKeyFromDateStr(dKey) === period && !isNaN(val) && val > 0)
+      .map(([, val]) => val);
+    if (vals.length === 0) return null;
+    return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
   }
 
   async function syncFromGoogleSheet() {
@@ -445,19 +503,44 @@
         });
       });
 
+      /* 07_유닛별간선비 시트에서 유닛명 + 평균 + 일자별 열(26-12-01...) 자동 동기화 */
       const unitSheetKey = Object.keys(sheets).find(k => k.includes('유닛'));
       if (unitSheetKey) {
+        const rows = sheets[unitSheetKey];
+        let dateColMap = {}; // { colIdx: '26-12-01' }
+        let nameColIdx = 1, avgColIdx = 2;
         let curRegion = '';
         const parsedUnits = [];
-        sheets[unitSheetKey].forEach(row => {
-          const colA = String(row[0] || '').trim();
-          const colB = parseNum(row[1]);
-          if (colA.includes('서울')) curRegion = '서울';
-          else if (colA.includes('경기')) curRegion = '경기';
-          else if (colA.includes('인천')) curRegion = '인천';
-          else if (colA.includes('충청')) curRegion = '충청';
-          else if (curRegion && (colA.includes('유닛') || colA.includes('거점')) && !isNaN(colB) && colB > 0) {
-            parsedUnits.push({ region: curRegion, name: colA, avg: Math.round(colB) });
+
+        rows.forEach(row => {
+          const rowStr = row.join(' ');
+          if (rowStr.includes('유닛') && rowStr.includes('평균')) {
+            row.forEach((cell, idx) => {
+              const s = String(cell || '').trim();
+              if (s.includes('유닛')) nameColIdx = idx;
+              else if (s.includes('평균')) avgColIdx = idx;
+              else if (/\d{2}[-./]\d{2}[-./]\d{2}/.test(s)) dateColMap[idx] = s;
+            });
+            return;
+          }
+          const nameVal = String(row[nameColIdx] || '').trim();
+          const avgVal = parseNum(row[avgColIdx]);
+          if (nameVal.includes('서울')) curRegion = '서울';
+          else if (nameVal.includes('경기')) curRegion = '경기';
+          else if (nameVal.includes('인천')) curRegion = '인천';
+          else if (nameVal.includes('충청')) curRegion = '충청';
+          else if (curRegion && (nameVal.includes('유닛') || nameVal.includes('거점'))) {
+            const dailyObj = {};
+            Object.entries(dateColMap).forEach(([cIdx, dStr]) => {
+              const v = parseNum(row[Number(cIdx)]);
+              if (!isNaN(v) && v > 0) dailyObj[dStr] = v;
+            });
+            parsedUnits.push({
+              region: curRegion,
+              name: nameVal,
+              avg: !isNaN(avgVal) && avgVal > 0 ? Math.round(avgVal) : 0,
+              daily: dailyObj
+            });
           }
         });
         if (parsedUnits.length >= 10) unitData = parsedUnits;
@@ -474,7 +557,6 @@
     }
 
     switchPeriod(document.getElementById('periodSelect').value);
-    updateUnitSection();
   }
 
   function buildPeriodView(period) {
@@ -528,15 +610,14 @@
     };
   }
 
-  /* 시트 조건부 서식 스타일: 파스텔 코랄 레드 → 소프트 그레이/아이보리 → 세이지 민트 그린 그라데이션 */
   function getRankGradientColor(idx, total) {
     const ratio = total <= 1 ? 0 : idx / (total - 1);
     const stops = [
-      [230, 124, 115], // 1위(높은 단가): 시트 코랄 레드 (#e67c73)
-      [244, 199, 195], // 상위권: 소프트 블러쉬 레드 (#f4c7c3)
-      [226, 232, 240], // 중위권: 차분한 웜 그레이/아이보리 (#e2e8f0)
-      [183, 225, 205], // 하위권: 소프트 민트 그린 (#b7e1cd)
-      [87, 187, 138]   // 최저가(우수): 세이지 민트 그린 (#57bb8a)
+      [230, 124, 115],
+      [244, 199, 195],
+      [226, 232, 240],
+      [183, 225, 205],
+      [87, 187, 138]
     ];
     const scaled = ratio * (stops.length - 1);
     const i = Math.min(Math.floor(scaled), stops.length - 2);
@@ -574,25 +655,52 @@
     document.getElementById('dailyTableBody').innerHTML = filteredDaily.length
       ? filteredDaily.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">₩${d.linehaul.toFixed(1)}</b></td><td style="text-align:right;"><b style="color:#b45309;">₩${d.labor.toFixed(1)}</b></td></tr>`).join('')
       : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:24px;">집계된 일별 데이터가 없습니다.</td></tr>`;
+    updateUnitSection();
   }
 
   function updateUnitSection() {
+    const period = document.getElementById('periodSelect').value;
+    const periodNames = {
+      monthly: '월간 누적 (12/01 ~ 12/31)',
+      w1: '1주차 (12/01 ~ 12/06)',
+      w2: '2주차 (12/07 ~ 12/13)',
+      w3: '3주차 (12/14 ~ 12/20)',
+      w4: '4주차 (12/21 ~ 12/27)',
+      w5: '5주차 (12/28 ~ 12/31)'
+    };
+    document.getElementById('unitChartDesc').textContent = `07_유닛별간선비 시트 기준 · ${periodNames[period]} 평균 단가`;
+
     const region = document.getElementById('regionFilter').value;
     const keyword = document.getElementById('unitSearch').value.trim();
-    const filtered = unitData.filter(u => (region === 'ALL' || u.region === region) && u.name.includes(keyword)).sort((a, b) => b.avg - a.avg);
-    document.getElementById('unitTableBody').innerHTML = filtered.map(u => `<tr><td style="text-align:left;">${u.region}</td><td style="text-align:left;"><strong>${u.name}</strong></td><td style="text-align:right;"><b>₩${u.avg.toLocaleString()}</b></td></tr>`).join('');
 
-    const showLabels = filtered.length <= 16;
-    const rankColors = filtered.map((_, idx) => getRankGradientColor(idx, filtered.length));
+    const computed = unitData
+      .filter(u => (region === 'ALL' || u.region === region) && u.name.includes(keyword))
+      .map(u => ({ ...u, periodAvg: getUnitPeriodAvg(u, period) }));
+
+    const validItems = computed.filter(u => u.periodAvg !== null).sort((a, b) => b.periodAvg - a.periodAvg);
+
+    if (validItems.length === 0) {
+      document.getElementById('unitTableBody').innerHTML =
+        `<tr><td colspan="3" style="text-align:center;color:#64748b;padding:24px;">해당 기간에 집계된 유닛 단가 데이터가 없습니다.</td></tr>`;
+      if (unitChartInstance) unitChartInstance.destroy();
+      return;
+    }
+
+    document.getElementById('unitTableBody').innerHTML = validItems
+      .map(u => `<tr><td style="text-align:left;">${u.region}</td><td style="text-align:left;"><strong>${u.name}</strong></td><td style="text-align:right;"><b>₩${u.periodAvg.toLocaleString()}</b></td></tr>`)
+      .join('');
+
+    const showLabels = validItems.length <= 16;
+    const rankColors = validItems.map((_, idx) => getRankGradientColor(idx, validItems.length));
 
     if (unitChartInstance) unitChartInstance.destroy();
     unitChartInstance = new Chart(document.getElementById('unitChart'), {
       type: 'bar',
       data: {
-        labels: filtered.map(u => u.name.replace(' 유닛', '').replace(' 거점', '(거)')),
+        labels: validItems.map(u => u.name.replace(' 유닛', '').replace(' 거점', '(거)')),
         datasets: [{
           label: '유닛별 건당단가 (원)',
-          data: filtered.map(u => u.avg),
+          data: validItems.map(u => u.periodAvg),
           backgroundColor: rankColors,
           borderColor: 'rgba(100, 116, 139, 0.25)',
           borderWidth: 1,
@@ -616,8 +724,8 @@
           legend: { display: false },
           tooltip: {
             callbacks: {
-              title: (items) => filtered[items[0].dataIndex].name + ' (' + filtered[items[0].dataIndex].region + ')',
-              label: (ctx) => ' 건당단가: ₩' + ctx.raw.toLocaleString()
+              title: (items) => validItems[items[0].dataIndex].name + ' (' + validItems[items[0].dataIndex].region + ')',
+              label: (ctx) => ` ${periodNames[period]} 평균: ₩${ctx.raw.toLocaleString()}`
             }
           }
         },
@@ -636,7 +744,6 @@
   }
 
   switchPeriod('monthly');
-  updateUnitSection();
   syncFromGoogleSheet();
 </script>
 </body>
