@@ -314,7 +314,7 @@
 </div>
 
 <script>
-  const SHEET_API_URL = 'https://script.google.com/a/macros/delivus.co.kr/s/AKfycbwS3YsVc5XtaJ5qgcsu1nXwOW9EtYs-2XYlhCKL-DdTjntft_RSTE6ej6tk2AqJzhmCDQ/exec';
+  const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwS3YsVc5XtaJ5qgcsu1nXwOW9EtYs-2XYlhCKL-DdTjntft_RSTE6ej6tk2AqJzhmCDQ/exec';
 
   let liveTargets = {
     ontime: 98.0,
@@ -324,7 +324,6 @@
     labor: 150
   };
 
-  /* 점선만 배경 레이어에 깔끔하게 표시 (목표 금액은 상단 범례에 통합하여 글자 겹침 원천 차단) */
   const targetLinesBehindPlugin = {
     id: 'targetLinesBehind',
     beforeDatasetsDraw(chart) {
@@ -421,7 +420,7 @@
   }
 
   function getWeekKeyFromDateStr(dateStr) {
-    const m = String(dateStr).match(/(\d{1,2})[-./](\d{1,2})$/);
+    const m = String(dateStr).match(/(\d{1,2})[-./]\s*(\d{1,2})/);
     if (!m) return null;
     const day = Number(m[2]);
     if (day >= 1 && day <= 6) return 'w1';
@@ -445,6 +444,13 @@
     return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
   }
 
+  function normalizeDateKey(raw) {
+    const m = String(raw || '').match(/(\d{2,4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/);
+    if (!m) return '';
+    const yy = m[1].slice(-2);
+    return `${yy}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  }
+
   async function syncFromGoogleSheet() {
     const statusEl = document.getElementById('syncStatus');
     statusEl.className = 'sync-badge';
@@ -452,8 +458,10 @@
 
     try {
       const res = await fetch(SHEET_API_URL, { redirect: 'follow' });
-      const sheets = await res.json();
+      const rawJson = await res.json();
+      const sheets = rawJson.sheets || rawJson;
 
+      // 1. 목표치(05_목표) 파싱
       Object.values(sheets).forEach(rows => {
         if (!Array.isArray(rows)) return;
         rows.forEach(row => {
@@ -483,11 +491,140 @@
         });
       });
 
+      // 2. 일별 전체물량 / 도급비(02_UPPH) + 간선비(04_간선) + 출차품질(03_출차) 실시간 집계
+      const upphKey = Object.keys(sheets).find(k => k.includes('02_UPPH') || k.includes('UPPH'));
+      const depKey = Object.keys(sheets).find(k => k.includes('03_출차') || k.includes('출차'));
+      const lhKey = Object.keys(sheets).find(k => k.includes('04_간선') || k.includes('간선'));
+
+      if (upphKey && Array.isArray(sheets[upphKey])) {
+        const lhMap = {};
+        if (lhKey && Array.isArray(sheets[lhKey])) {
+          sheets[lhKey].forEach(r => {
+            const dKey = normalizeDateKey(r[0]);
+            if (dKey) {
+              lhMap[dKey] = {
+                totalCost: parseNum(r[7]) || 0,
+                unitCost: parseNum(r[11]) || 0
+              };
+            }
+          });
+        }
+
+        const depMap = {};
+        if (depKey && Array.isArray(sheets[depKey])) {
+          sheets[depKey].forEach(r => {
+            const dKey = normalizeDateKey(r[0]);
+            if (dKey) {
+              depMap[dKey] = {
+                totalCar: parseNum(r[2]) || 0,
+                onTimeCar: parseNum(r[3]) || 0,
+                onTimeRate: parseNum(r[7]) || 0,
+                errors: (parseNum(r[8]) || 0) + (parseNum(r[9]) || 0),
+                damage: parseNum(r[11]) || 0
+              };
+            }
+          });
+        }
+
+        const newDaily = [];
+        const richRecords = [];
+
+        sheets[upphKey].forEach(r => {
+          const dKey = normalizeDateKey(r[0]);
+          const vol = parseNum(r[2]);
+          if (!dKey || isNaN(vol) || vol <= 0) return;
+
+          const yoil = String(r[1] || '').trim();
+          const staff = parseNum(r[24]) || 0;
+          const hours = parseNum(r[29]) || 0;
+          const laborCost = parseNum(r[31]) || 0;
+          const laborUnit = laborCost > 0 ? (laborCost / vol) : (parseNum(r[32]) || 0);
+
+          const lhObj = lhMap[dKey] || { totalCost: 0, unitCost: 0 };
+          const linehaulUnit = lhObj.totalCost > 0 ? (lhObj.totalCost / vol) : lhObj.unitCost;
+          const depObj = depMap[dKey] || { totalCar: 0, onTimeCar: 0, onTimeRate: 0, errors: 0, damage: 0 };
+
+          const weekKey = getWeekKeyFromDateStr(dKey) || 'w1';
+          const shortDate = `${dKey.slice(3)} (${yoil})`;
+
+          newDaily.push({
+            week: weekKey,
+            date: shortDate,
+            vol: Math.round(vol),
+            linehaul: Number(linehaulUnit.toFixed(1)),
+            labor: Number(laborUnit.toFixed(1))
+          });
+
+          richRecords.push({
+            week: weekKey,
+            dKey,
+            vol,
+            staff,
+            hours,
+            laborCost,
+            linehaulCost: lhObj.totalCost > 0 ? lhObj.totalCost : (linehaulUnit * vol),
+            totalCar: depObj.totalCar,
+            onTimeCar: depObj.onTimeCar,
+            onTimeRate: depObj.onTimeRate,
+            errors: depObj.errors,
+            damage: depObj.damage
+          });
+        });
+
+        if (newDaily.length > 0) {
+          allDailyData = newDaily;
+
+          const summarizeGroup = (recs, label, badge) => {
+            if (!recs.length) return null;
+            const sumVol = recs.reduce((s, x) => s + x.vol, 0);
+            const sumHours = recs.reduce((s, x) => s + x.hours, 0);
+            const sumStaff = recs.reduce((s, x) => s + x.staff, 0);
+            const sumLabor = recs.reduce((s, x) => s + x.laborCost, 0);
+            const sumLh = recs.reduce((s, x) => s + x.linehaulCost, 0);
+            const sumTotCar = recs.reduce((s, x) => s + x.totalCar, 0);
+            const sumOnCar = recs.reduce((s, x) => s + x.onTimeCar, 0);
+            const sumErr = recs.reduce((s, x) => s + x.errors, 0);
+            const sumDmg = recs.reduce((s, x) => s + x.damage, 0);
+
+            const ontime = sumTotCar > 0
+              ? (sumOnCar / sumTotCar) * 100
+              : (recs.filter(x => x.onTimeRate > 0).reduce((s, x, _, a) => s + x.onTimeRate / a.length, 0) || 100);
+
+            return {
+              vol: Math.round(sumVol),
+              sub: label,
+              badge,
+              ontime,
+              misload: sumVol > 0 ? (sumErr / sumVol) * 100 : 0,
+              upph: sumHours > 0 ? (sumVol / sumHours) : 0,
+              linehaul: sumVol > 0 ? (sumLh / sumVol) : 0,
+              labor: sumVol > 0 ? (sumLabor / sumVol) : 0,
+              avgLabor: sumStaff > 0 ? Math.round(sumLabor / sumStaff) : 0,
+              damage: sumDmg
+            };
+          };
+
+          const firstD = richRecords[0].dKey.slice(3).replace('-', '/');
+          const lastD = richRecords[richRecords.length - 1].dKey.slice(3).replace('-', '/');
+          actualMetrics.monthly = summarizeGroup(richRecords, `${firstD} ~ ${lastD} 누적`, '월간 누적');
+
+          ['w1', 'w2', 'w3', 'w4', 'w5'].forEach((wk, idx) => {
+            const subRecs = richRecords.filter(x => x.week === wk);
+            if (subRecs.length > 0) {
+              const f = subRecs[0].dKey.slice(3).replace('-', '/');
+              const l = subRecs[subRecs.length - 1].dKey.slice(3).replace('-', '/');
+              actualMetrics[wk] = summarizeGroup(subRecs, `${idx + 1}주차 (${f} ~ ${l})`, `${idx + 1}주차`);
+            }
+          });
+        }
+      }
+
+      // 3. 유닛별 간선비(07_유닛별간선비) 파싱
       const unitSheetKey = Object.keys(sheets).find(k => k.includes('유닛'));
       if (unitSheetKey) {
         const rows = sheets[unitSheetKey];
         let dateColMap = {};
-        let nameColIdx = 1, avgColIdx = 2;
+        let nameColIdx = 0, avgColIdx = 1;
         let curRegion = '';
         const parsedUnits = [];
 
@@ -532,7 +669,7 @@
       statusEl.textContent = `● 시트 실시간 연동됨 (${new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'})})`;
     } catch (e) {
       statusEl.className = 'sync-badge err';
-      statusEl.textContent = '● 시트 연결 대기 (배포 권한 확인 필요)';
+      statusEl.textContent = '● 시트 연결 대기 (Apps Script 새 버전 배포 확인)';
     }
 
     switchPeriod(document.getElementById('periodSelect').value);
