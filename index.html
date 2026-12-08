@@ -167,19 +167,19 @@
   Chart.register(ChartDataLabels);
 
   let allDailyData = [
-    { week:'w1', date:'12-01 (화)', vol:33155, linehaul:392.4, labor:163.2 },
-    { week:'w1', date:'12-02 (수)', vol:34037, linehaul:389.7, labor:161.3 },
-    { week:'w1', date:'12-03 (목)', vol:43537, linehaul:332.0, labor:126.6 },
+    { week:'w1', date:'12-01 (화)', vol:33155, linehaul:393.6, labor:163.2 },
+    { week:'w1', date:'12-02 (수)', vol:34037, linehaul:390.9, labor:161.3 },
+    { week:'w1', date:'12-03 (목)', vol:43537, linehaul:332.9, labor:126.6 },
     { week:'w1', date:'12-04 (금)', vol:23387, linehaul:527.4, labor:231.2 },
     { week:'w1', date:'12-05 (토)', vol:16664, linehaul:598.2, labor:255.5 },
-    { week:'w1', date:'12-06 (일)', vol:22849, linehaul:428.7, labor:200.2 },
-    { week:'w2', date:'12-07 (월)', vol:23716, linehaul:518.2, labor:225.0 }
+    { week:'w1', date:'12-06 (일)', vol:22849, linehaul:431.3, labor:200.2 },
+    { week:'w2', date:'12-07 (월)', vol:23716, linehaul:519.9, labor:225.0 }
   ];
 
   let actualMetrics = {
     monthly: { vol:197345, sub:'12/01 ~ 12/07 누적', badge:'월간 누적', ontime:97.5, misload:0.002, upph:109.1, linehaul:455.2, labor:182.0, avgLabor:101367, damage:1 },
     w1: { vol:173629, sub:'1주차 (12/01 ~ 12/06)', badge:'1주차', ontime:97.0, misload:0.002, upph:112.7, linehaul:444.7, labor:177.0, avgLabor:101156, damage:1 },
-    w2: { vol:23716, sub:'2주차 (12/07 기준)', badge:'2주차', ontime:100.0, misload:0.000, upph:88.5, linehaul:518.2, labor:225.0, avgLabor:102596, damage:0 }
+    w2: { vol:23716, sub:'2주차 (12/07 기준)', badge:'2주차', ontime:100.0, misload:0.000, upph:88.5, linehaul:519.9, labor:225.0, avgLabor:102596, damage:0 }
   };
 
   let unitData = [
@@ -287,7 +287,7 @@
       if (upphKey && Array.isArray(sheets[upphKey])) {
         const lhMap = {}, depMap = {};
         if (lhKey && Array.isArray(sheets[lhKey])) {
-          sheets[lhKey].forEach(r => { const k = normalizeDateKey(r[0]); if (k) lhMap[k] = { totalCost: parseNum(r[7]) || 0, unitCost: parseNum(r[11]) || 0 }; });
+          sheets[lhKey].forEach(r => { const k = normalizeDateKey(r[0]); if (k) lhMap[k] = { totalCost: parseNum(r[7]) || 0 }; });
         }
         if (depKey && Array.isArray(sheets[depKey])) {
           sheets[depKey].forEach(r => { const k = normalizeDateKey(r[0]); if (k) depMap[k] = { totalCar: parseNum(r[2]) || 0, onTimeCar: parseNum(r[3]) || 0, onTimeRate: parseNum(r[7]) || 0, errors: (parseNum(r[8]) || 0) + (parseNum(r[9]) || 0), damage: parseNum(r[11]) || 0 }; });
@@ -300,13 +300,19 @@
           if (!dKey || isNaN(vol) || vol <= 0) return;
           const yoil = String(r[1] || '').trim();
           const staff = parseNum(r[24]) || 0, hours = parseNum(r[29]) || 0, laborCost = parseNum(r[31]) || 0;
-          const laborUnit = laborCost > 0 ? (laborCost / vol) : (parseNum(r[32]) || 0);
-          const lhObj = lhMap[dKey] || { totalCost: 0, unitCost: 0 };
-          const linehaulUnit = lhObj.unitCost > 0 ? lhObj.unitCost : (lhObj.totalCost > 0 ? (lhObj.totalCost / vol) : 0);
+          const laborUnit = laborCost > 0 ? (laborCost / vol) : 0;
+          const lhObj = lhMap[dKey] || { totalCost: 0 };
+          const linehaulUnit = lhObj.totalCost > 0 ? (lhObj.totalCost / vol) : 0;
           const depObj = depMap[dKey] || { totalCar: 0, onTimeCar: 0, onTimeRate: 0, errors: 0, damage: 0 };
           const wk = getWeekKeyFromDateStr(dKey) || 'w1';
-          newDaily.push({ week:wk, date:`${dKey.slice(3)} (${yoil})`, vol:Math.round(vol), linehaul:Number(linehaulUnit.toFixed(1)), labor:Number(laborUnit.toFixed(1)) });
-          rich.push({ week:wk, dKey, vol, staff, hours, laborCost, linehaulCost:lhObj.totalCost > 0 ? lhObj.totalCost : (linehaulUnit * vol), ...depObj });
+          newDaily.push({
+            week: wk,
+            date: `${dKey.slice(3)} (${yoil})`,
+            vol: Math.round(vol),
+            linehaul: linehaulUnit > 0 ? Number(linehaulUnit.toFixed(1)) : null,
+            labor: laborUnit > 0 ? Number(laborUnit.toFixed(1)) : null
+          });
+          rich.push({ week:wk, dKey, vol, staff, hours, laborCost, linehaulCost:lhObj.totalCost, ...depObj });
         });
 
         if (newDaily.length > 0) {
@@ -424,8 +430,8 @@
       data: {
         labels: filteredDaily.map(d => d.date),
         datasets: [
-          { label:`건당 간선비 (목표 ₩${liveTargets.linehaul.toLocaleString()})`, data:filteredDaily.map(d=>d.linehaul), type:'line', borderColor:'#e11d48', backgroundColor:'#e11d48', pointRadius:4, tension:0.35, yAxisID:'yCost', order:1, datalabels:{align:'top',anchor:'end',offset:4,color:'#be123c',backgroundColor:'rgba(255,255,255,0.96)',borderRadius:4,padding:{top:2,bottom:2,left:4,right:4},font:{weight:'bold',size:11},formatter:(v)=>'₩'+v.toFixed(1)} },
-          { label:`건당 도급비 (목표 ₩${liveTargets.labor.toLocaleString()})`, data:filteredDaily.map(d=>d.labor), type:'line', borderColor:'#f59e0b', backgroundColor:'#f59e0b', pointRadius:4, tension:0.35, yAxisID:'yCost', order:1, datalabels:{align:'top',anchor:'end',offset:4,color:'#b45309',backgroundColor:'rgba(255,255,255,0.96)',borderRadius:4,padding:{top:2,bottom:2,left:4,right:4},font:{weight:'bold',size:11},formatter:(v)=>'₩'+v.toFixed(1)} },
+          { label:`건당 간선비 (목표 ₩${liveTargets.linehaul.toLocaleString()})`, data:filteredDaily.map(d=>d.linehaul), type:'line', borderColor:'#e11d48', backgroundColor:'#e11d48', pointRadius:4, tension:0.35, yAxisID:'yCost', order:1, datalabels:{display:(ctx)=>ctx.dataset.data[ctx.dataIndex]!==null,align:'top',anchor:'end',offset:4,color:'#be123c',backgroundColor:'rgba(255,255,255,0.96)',borderRadius:4,padding:{top:2,bottom:2,left:4,right:4},font:{weight:'bold',size:11},formatter:(v)=>v!==null?'₩'+v.toFixed(1):''} },
+          { label:`건당 도급비 (목표 ₩${liveTargets.labor.toLocaleString()})`, data:filteredDaily.map(d=>d.labor), type:'line', borderColor:'#f59e0b', backgroundColor:'#f59e0b', pointRadius:4, tension:0.35, yAxisID:'yCost', order:1, datalabels:{display:(ctx)=>ctx.dataset.data[ctx.dataIndex]!==null,align:'top',anchor:'end',offset:4,color:'#b45309',backgroundColor:'rgba(255,255,255,0.96)',borderRadius:4,padding:{top:2,bottom:2,left:4,right:4},font:{weight:'bold',size:11},formatter:(v)=>v!==null?'₩'+v.toFixed(1):''} },
           { label:'전체 물동량 (건)', data:filteredDaily.map(d=>d.vol), backgroundColor:'rgba(59,130,246,0.24)', borderColor:'rgba(59,130,246,0.55)', borderWidth:1, borderRadius:5, yAxisID:'yVol', order:2, datalabels:{display:false} }
         ]
       },
@@ -440,7 +446,7 @@
     const filteredDaily = period === 'monthly' ? allDailyData : allDailyData.filter(d => d.week === period);
     renderDailyChart(filteredDaily);
     document.getElementById('dailyTableBody').innerHTML = filteredDaily.length
-      ? filteredDaily.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">₩${d.linehaul.toFixed(1)}</b></td><td style="text-align:right;"><b style="color:#b45309;">₩${d.labor.toFixed(1)}</b></td></tr>`).join('')
+      ? filteredDaily.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('')
       : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:24px;">집계된 일별 데이터가 없습니다.</td></tr>`;
     updateUnitSection();
   }
