@@ -250,7 +250,7 @@
     <div class="panel">
       <div class="panel-header">
         <h2>유닛별 건당단가 (전체 한눈에 보기)</h2>
-        <p class="desc">07_유닛별간선비 시트 평균 단가 기준 (세로 막대 전체 비교)</p>
+        <p class="desc">07_유닛별간선비 시트 평균 단가 기준 (높은 단가 → 낮은 단가 순 컬러 그라데이션)</p>
       </div>
       <div class="panel-content">
         <div class="filter-bar">
@@ -289,6 +289,7 @@
 <script>
   Chart.register(ChartDataLabels);
 
+  /* 목표 기준선 점선 + 여백 확보 라벨 플러그인 */
   const targetLinesPlugin = {
     id: 'targetLines',
     afterDatasetsDraw(chart) {
@@ -313,10 +314,22 @@
         ctx.stroke();
 
         ctx.setLineDash([]);
-        ctx.fillStyle = t.color;
         ctx.font = 'bold 10.5px sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText(t.label, right - 6, yPos - 5);
+        const textWidth = ctx.measureText(t.label).width;
+        const padX = 6;
+        const boxHeight = 16;
+        const boxX = right - textWidth - padX * 2 - 6;
+        const boxY = yPos - boxHeight - 7;
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, textWidth + padX * 2, boxHeight, 4);
+        ctx.fill();
+
+        ctx.fillStyle = t.color;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(t.label, boxX + padX, boxY + boxHeight / 2);
         ctx.restore();
       });
     }
@@ -420,6 +433,25 @@
     { region:'인천', name:'인천남동 유닛', avg:379 },{ region:'인천', name:'인천미추홀 유닛', avg:330 },{ region:'인천', name:'인천서구 유닛', avg:459 },
     { region:'충청', name:'아산 유닛', avg:269 },{ region:'충청', name:'청주 유닛', avg:1002 },{ region:'충청', name:'청주 거점', avg:1018 },{ region:'충청', name:'대덕 유닛', avg:320 },{ region:'충청', name:'대전서구 유닛', avg:338 }
   ];
+
+  function getRankGradientColor(idx, total) {
+    const ratio = total <= 1 ? 0 : idx / (total - 1);
+    const stops = [
+      [225, 29, 72],
+      [249, 115, 22],
+      [59, 105, 152],
+      [56, 189, 248],
+      [147, 197, 253]
+    ];
+    const scaled = ratio * (stops.length - 1);
+    const i = Math.min(Math.floor(scaled), stops.length - 2);
+    const t = scaled - i;
+    const r = Math.round(stops[i][0] + (stops[i + 1][0] - stops[i][0]) * t);
+    const g = Math.round(stops[i][1] + (stops[i + 1][1] - stops[i][1]) * t);
+    const b = Math.round(stops[i][2] + (stops[i + 1][2] - stops[i][2]) * t);
+    return `rgb(${r}, ${g}, ${b})`;
+  }
+
   let dailyChartInstance = null, unitChartInstance = null;
   function renderDailyChart(filteredDaily) {
     if (dailyChartInstance) dailyChartInstance.destroy();
@@ -454,6 +486,8 @@
     document.getElementById('unitTableBody').innerHTML = filtered.map(u => `<tr><td style="text-align:left;">${u.region}</td><td style="text-align:left;"><strong>${u.name}</strong></td><td style="text-align:right;"><b>₩${u.avg.toLocaleString()}</b></td></tr>`).join('');
 
     const showLabels = filtered.length <= 16;
+    const rankColors = filtered.map((_, idx) => getRankGradientColor(idx, filtered.length));
+
     if (unitChartInstance) unitChartInstance.destroy();
     unitChartInstance = new Chart(document.getElementById('unitChart'), {
       type: 'bar',
@@ -462,25 +496,7 @@
         datasets: [{
           label: '유닛별 건당단가 (원)',
           data: filtered.map(u => u.avg),
-          backgroundColor: (context) => {
-            const { chart, dataIndex } = context;
-            const { ctx, chartArea } = chart;
-            if (!chartArea) return '#3b6998';
-            const val = filtered[dataIndex]?.avg || 0;
-            const grad = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-            if (val > 400) {
-              grad.addColorStop(0, '#f43f5e');
-              grad.addColorStop(0.55, '#fb7185');
-              grad.addColorStop(1, 'rgba(251, 113, 133, 0.35)');
-            } else {
-              grad.addColorStop(0, '#2563eb');
-              grad.addColorStop(0.55, '#3b82f6');
-              grad.addColorStop(1, 'rgba(96, 165, 250, 0.35)');
-            }
-            return grad;
-          },
-          borderColor: filtered.map(u => u.avg > 400 ? '#e11d48' : '#2563eb'),
-          borderWidth: 1,
+          backgroundColor: rankColors,
           borderRadius: 4,
           datalabels: {
             display: showLabels,
