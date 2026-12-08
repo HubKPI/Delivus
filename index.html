@@ -22,17 +22,17 @@
     .period-select { padding:8px 14px; border:1px solid #93c5fd; background:#1e3a5f; color:#fff; border-radius:8px; font-size:13.5px; font-weight:700; cursor:pointer; }
     .refresh-btn { padding:8px 12px; border:1px solid #93c5fd; background:rgba(255,255,255,0.12); color:#fff; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }
     .refresh-btn:hover { background:rgba(255,255,255,0.22); }
-    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-bottom:18px; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; margin-bottom:18px; }
     .kpi-card { background:var(--card); border-radius:10px; border:1px solid var(--border); overflow:hidden; box-shadow:0 2px 6px rgba(39,73,109,0.06); }
-    .kpi-top { background:var(--slate-blue); color:#fff; padding:9px 14px; display:flex; justify-content:space-between; align-items:center; }
-    .kpi-title { font-size:12.5px; font-weight:700; color:#f8fafc; }
-    .kpi-body { padding:14px 16px; }
-    .badge { font-size:11px; font-weight:700; padding:2px 8px; border-radius:4px; }
+    .kpi-top { background:var(--slate-blue); color:#fff; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; gap:4px; }
+    .kpi-title { font-size:12px; font-weight:700; color:#f8fafc; white-space:nowrap; }
+    .kpi-body { padding:13px 14px; }
+    .badge { font-size:10.5px; font-weight:700; padding:2px 6px; border-radius:4px; white-space:nowrap; }
     .badge.miss { background:var(--danger-bg); color:var(--danger); }
     .badge.ok { background:var(--success-bg); color:var(--success); }
     .badge.neutral { background:#e0f2fe; color:#1e40af; }
-    .kpi-val { font-size:25px; font-weight:800; color:#0f172a; margin-bottom:4px; }
-    .kpi-sub { font-size:12px; color:var(--muted); }
+    .kpi-val { font-size:21px; font-weight:800; color:#0f172a; margin-bottom:4px; letter-spacing:-0.4px; }
+    .kpi-sub { font-size:11.5px; color:var(--muted); }
     .grid-4 { display:grid; grid-template-columns:repeat(2,1fr); grid-auto-rows:495px; gap:16px; }
     @media (max-width:960px) { .grid-4 { grid-template-columns:1fr; grid-auto-rows:auto; } }
     .panel { background:var(--card); border-radius:10px; border:1px solid var(--border); box-shadow:0 2px 6px rgba(39,73,109,0.06); display:flex; flex-direction:column; height:100%; overflow:hidden; }
@@ -177,9 +177,9 @@
   ];
 
   let actualMetrics = {
-    monthly: { vol:197345, sub:'12/01 ~ 12/07 누적', badge:'월간 누적', ontime:97.5, misload:0.002, upph:109.1, linehaul:455.2, labor:182.0, avgLabor:101367, damage:1 },
-    w1: { vol:173629, sub:'1주차 (12/01 ~ 12/06)', badge:'1주차', ontime:97.0, misload:0.002, upph:112.7, linehaul:444.7, labor:177.0, avgLabor:101156, damage:1 },
-    w2: { vol:23716, sub:'2주차 (12/07 기준)', badge:'2주차', ontime:100.0, misload:0.000, upph:88.5, linehaul:518.2, labor:225.0, avgLabor:102596, damage:0 }
+    monthly: { vol:197345, sub:'12/01 ~ 12/07 누적', badge:'월간 누적', ontime:97.5, misload:0.002, upph:109.1, linehaul:455.2, totalLinehaul:82797500, labor:182.0, totalLabor:35916800, avgLabor:101367, damage:1 },
+    w1: { vol:173629, sub:'1주차 (12/01 ~ 12/06)', badge:'1주차', ontime:97.0, misload:0.002, upph:112.7, linehaul:444.7, totalLinehaul:70507500, labor:177.0, totalLabor:30580800, avgLabor:101156, damage:1 },
+    w2: { vol:23716, sub:'2주차 (12/07 기준)', badge:'2주차', ontime:100.0, misload:0.000, upph:88.5, linehaul:518.2, totalLinehaul:12290000, labor:225.0, totalLabor:5336000, avgLabor:102596, damage:0 }
   };
 
   let unitData = [
@@ -257,9 +257,14 @@
     return m ? `${m[1].slice(-2)}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : '';
   }
 
-  function parseKpiSheetSummary(rows, subLabel, badgeLabel) {
+  function parseKpiSheetSummary(rows, subLabel, badgeLabel, fallbackMetrics) {
     if (!Array.isArray(rows)) return null;
-    const res = { vol:0, sub:subLabel, badge:badgeLabel, ontime:0, misload:0, upph:0, linehaul:0, labor:0, avgLabor:0, damage:0 };
+    const res = {
+      vol:0, sub:subLabel, badge:badgeLabel, ontime:0, misload:0, upph:0,
+      linehaul:0, totalLinehaul: fallbackMetrics ? fallbackMetrics.totalLinehaul : 0,
+      labor:0, totalLabor: fallbackMetrics ? fallbackMetrics.totalLabor : 0,
+      avgLabor:0, damage:0
+    };
     rows.forEach(r => {
       const line = r.join(' ');
       if (line.includes('총 처리 물량') || line.includes('Total Unit')) return;
@@ -278,6 +283,8 @@
       else if (kpiName.includes('시간당 처리량')) res.upph = actualVal;
       else if (kpiName.includes('간선 건당단가')) res.linehaul = actualVal;
       else if (kpiName.includes('도급 인건비')) res.labor = actualVal;
+      else if (kpiName.includes('총 간선비') || kpiName.includes('전체 간선비')) res.totalLinehaul = Math.round(actualVal);
+      else if (kpiName.includes('총 도급비') || kpiName.includes('전체 도급비')) res.totalLabor = Math.round(actualVal);
       else if (kpiName.includes('인당 평균 도급비')) res.avgLabor = Math.round(actualVal);
       else if (kpiName.includes('허브 귀책 파손')) res.damage = Math.round(actualVal);
     });
@@ -337,6 +344,7 @@
           const laborUnit = laborCost > 0 ? (laborCost / vol) : 0;
           const lhObj = lhMap[dKey] || { totalCost: 0, sheetUnit: 0 };
           const linehaulUnit = (lhObj.sheetUnit > 0 && lhObj.sheetUnit < 10000) ? lhObj.sheetUnit : (lhObj.totalCost > 0 ? (lhObj.totalCost / vol) : 0);
+          const linehaulCost = lhObj.totalCost > 0 ? lhObj.totalCost : (linehaulUnit > 0 ? Math.round(linehaulUnit * vol) : 0);
           const depObj = depMap[dKey] || { totalCar: 0, onTimeCar: 0, onTimeRate: 0, errors: 0, damage: 0 };
           const wk = getWeekKeyFromDateStr(dKey) || 'w1';
           newDaily.push({
@@ -346,7 +354,7 @@
             linehaul: linehaulUnit > 0 ? Number(linehaulUnit.toFixed(1)) : null,
             labor: laborUnit > 0 ? Number(laborUnit.toFixed(1)) : null
           });
-          rich.push({ week:wk, dKey, vol, staff, hours, laborCost, linehaulUnit, laborUnit, ...depObj });
+          rich.push({ week:wk, dKey, vol, staff, hours, laborCost, linehaulCost, linehaulUnit, laborUnit, ...depObj });
         });
 
         if (newDaily.length > 0) {
@@ -360,11 +368,12 @@
             const lhRecs = recs.filter(x => x.linehaulUnit > 0);
             const avgLh = lhRecs.length ? lhRecs.reduce((s,x)=>s+x.linehaulUnit,0)/lhRecs.length : 0;
             const sl = recs.reduce((s,x)=>s+x.laborCost,0);
+            const slh = recs.reduce((s,x)=>s+x.linehaulCost,0);
             const stc = recs.reduce((s,x)=>s+x.totalCar,0), soc = recs.reduce((s,x)=>s+x.onTimeCar,0);
             const se = recs.reduce((s,x)=>s+x.errors,0), sd = recs.reduce((s,x)=>s+x.damage,0);
             const validRates = recs.filter(x => x.onTimeRate > 0);
             const ontime = stc > 0 ? (soc / stc) * 100 : (validRates.length ? validRates.reduce((s,x)=>s+x.onTimeRate,0)/validRates.length : 100);
-            return { vol:Math.round(sv), sub, badge, ontime, misload:sv>0?(se/sv)*100:0, upph:sh>0?(upphVol/sh):0, linehaul:avgLh, labor:avgLb, avgLabor:ss>0?Math.round(sl/ss):0, damage:sd };
+            return { vol:Math.round(sv), sub, badge, ontime, misload:sv>0?(se/sv)*100:0, upph:sh>0?(upphVol/sh):0, linehaul:avgLh, totalLinehaul:Math.round(slh), labor:avgLb, totalLabor:Math.round(sl), avgLabor:ss>0?Math.round(sl/ss):0, damage:sd };
           };
           actualMetrics.monthly = sumGrp(rich, `${rich[0].dKey.slice(3).replace('-','/')} ~ ${rich[rich.length-1].dKey.slice(3).replace('-','/')} 누적`, '월간 누적');
           ['w1','w2','w3','w4','w5'].forEach((wk, i) => {
@@ -374,15 +383,14 @@
         }
       }
 
-      // 01_KPI_주간 / 01_KPI_월간 시트 직접 매핑 (시트 수식 결과와 100% 동기화)
       const kpiWeekKey = Object.keys(sheets).find(k => k.includes('01_KPI_주간') || k.includes('주간'));
       const kpiMonthKey = Object.keys(sheets).find(k => k.includes('01_KPI_월간') || k.includes('월간'));
       if (kpiWeekKey) {
-        const parsedW = parseKpiSheetSummary(sheets[kpiWeekKey], actualMetrics.w1 ? actualMetrics.w1.sub : '1주차 누적', '1주차');
+        const parsedW = parseKpiSheetSummary(sheets[kpiWeekKey], actualMetrics.w1 ? actualMetrics.w1.sub : '1주차 누적', '1주차', actualMetrics.w1);
         if (parsedW) actualMetrics.w1 = parsedW;
       }
       if (kpiMonthKey) {
-        const parsedM = parseKpiSheetSummary(sheets[kpiMonthKey], actualMetrics.monthly ? actualMetrics.monthly.sub : '월간 누적', '월간 누적');
+        const parsedM = parseKpiSheetSummary(sheets[kpiMonthKey], actualMetrics.monthly ? actualMetrics.monthly.sub : '월간 누적', '월간 누적', actualMetrics.monthly);
         if (parsedM) actualMetrics.monthly = parsedM;
       }
 
@@ -426,7 +434,9 @@
           { title:'총 처리 물량 (Total Unit)', val:'0 건', sub:`${label} 데이터 대기중`, status:'neutral', badge:'대기중' },
           { title:'출차 정시율', val:'-', sub:`목표: ${liveTargets.ontime.toFixed(1)}% 이상`, status:'neutral', badge:'-' },
           { title:'인당 시간당 처리량 (UPPH)', val:'-', sub:`목표: ${liveTargets.upph.toFixed(1)} 이상`, status:'neutral', badge:'-' },
+          { title:'전체 간선비', val:'-', sub:`${label} 간선비 누계`, status:'neutral', badge:'-' },
           { title:'간선 건당단가', val:'-', sub:`목표: ${liveTargets.linehaul.toLocaleString()}원/건 이하`, status:'neutral', badge:'-' },
+          { title:'전체 도급비', val:'-', sub:`${label} 도급비 누계`, status:'neutral', badge:'-' },
           { title:'도급 건당단가', val:'-', sub:`목표: ${liveTargets.labor.toLocaleString()}원/건 이하`, status:'neutral', badge:'-' }
         ],
         rows: [
@@ -446,7 +456,9 @@
         { title:'총 처리 물량 (Total Unit)', val:`${m.vol.toLocaleString()} 건`, sub:m.sub, status:'neutral', badge:m.badge },
         { title:'출차 정시율', val:`${m.ontime.toFixed(1)} %`, sub:`목표: ${liveTargets.ontime.toFixed(1)}% 이상`, status:pOn?'ok':'miss', badge:pOn?'달성':'미달' },
         { title:'인당 시간당 처리량 (UPPH)', val:`${m.upph.toFixed(1)} 건/인·H`, sub:`목표: ${liveTargets.upph.toFixed(1)} 이상`, status:pUp?'ok':'miss', badge:pUp?'달성':'미달' },
+        { title:'전체 간선비', val:m.totalLinehaul > 0 ? `₩${m.totalLinehaul.toLocaleString()}` : '-', sub:m.sub, status:'neutral', badge:m.badge },
         { title:'간선 건당단가', val:`${m.linehaul.toFixed(1)} 원/건`, sub:`목표: ${liveTargets.linehaul.toLocaleString()}원/건 이하`, status:pLh?'ok':'miss', badge:pLh?'달성':'미달' },
+        { title:'전체 도급비', val:m.totalLabor > 0 ? `₩${m.totalLabor.toLocaleString()}` : '-', sub:m.sub, status:'neutral', badge:m.badge },
         { title:'도급 건당단가', val:`${m.labor.toFixed(1)} 원/건`, sub:`목표: ${liveTargets.labor.toLocaleString()}원/건 이하`, status:pLb?'ok':'miss', badge:pLb?'달성':'미달' }
       ],
       rows: [
