@@ -226,8 +226,8 @@
     <div class="all-hero-panel">
       <div class="all-hero-header">
         <div>
-          <h2 id="allHeroTitle">일별 전체 비교 — 전체 (당일·새벽 단가 & 물량)</h2>
-          <p id="allHeroDesc" class="desc">당일·새벽 물량(막대) · 당일/새벽 건당간선비 · 당일/새벽 건당도급비</p>
+          <h2 id="allHeroTitle">일별 전체 비교 — 통합 (전체물량 · 건당간선비 · 건당도급비)</h2>
+          <p id="allHeroDesc" class="desc">당일+새벽 합산 물량(막대) · 통합 건당간선비(선) · 통합 건당도급비(선)</p>
         </div>
         <div class="all-subtabs" role="tablist" aria-label="전체 그래프 보기 탭">
           <button id="subtabAll" class="all-subtab-btn active" onclick="switchAllSubTab('all')">전체</button>
@@ -1049,7 +1049,7 @@
 
     if (tab === 'linehaul') {
       titleEl.textContent = '일별 전체 비교 — 건당간선비 (당일 · 새벽)';
-      descEl.textContent = '당일 건당간선비(진홍선) · 새벽 건당간선비(주황·분홍선) · 참고용 합산 물량(연막대)';
+      descEl.textContent = '당일 건당간선비(진홍선) · 새벽 건당간선비(보라선) · 참고용 합산 물량(연막대)';
       datasets = [
         makeCostLineDataset('당일 건당간선비 (원/건)', combinedDaily.map(d => d.dayLinehaul), '#e11d48', 'rgba(255,255,255,0.96)', '#be123c', 5),
         makeCostLineDataset('새벽 건당간선비 (원/건)', combinedDaily.map(d => d.dawnLinehaul), '#9333ea', 'rgba(255,255,255,0.96)', '#6b21a8', 5),
@@ -1073,23 +1073,20 @@
         makeVolBarDataset('합산 물량 (당일+새벽)', combinedDaily.map(d => d.vol), 'rgba(148,163,184,0.32)', '#64748b', 2, false)
       ];
     } else {
-      // 'all' (1번 메인: 당일/새벽 건당간선비, 당일/새벽 건당도급비, 당일/새벽 물량 전체)
-      titleEl.textContent = '일별 전체 비교 — 전체 (당일·새벽 간선·도급·물량)';
-      descEl.textContent = '당일·새벽 물량(막대) · 당일/새벽 건당간선비 · 당일/새벽 건당도급비';
+      // 'all' (1번 메인: 통합 전체물량 + 통합 건당간선비 + 통합 건당도급비)
+      titleEl.textContent = '일별 전체 비교 — 통합 (전체물량 · 건당간선비 · 건당도급비)';
+      descEl.textContent = '당일+새벽 합산 물량(푸른 막대) · 통합 건당간선비(분홍선) · 통합 건당도급비(노란선)';
       datasets = [
-        makeCostLineDataset('당일 건당간선비', combinedDaily.map(d => d.dayLinehaul), '#e11d48', 'rgba(255,255,255,0.95)', '#be123c', 4),
-        makeCostLineDataset('새벽 건당간선비', combinedDaily.map(d => d.dawnLinehaul), '#9333ea', 'rgba(255,255,255,0.95)', '#6b21a8', 4),
-        makeCostLineDataset('당일 건당도급비', combinedDaily.map(d => d.dayLabor), '#f59e0b', 'rgba(255,255,255,0.95)', '#b45309', 4),
-        makeCostLineDataset('새벽 건당도급비', combinedDaily.map(d => d.dawnLabor), '#0d9488', 'rgba(255,255,255,0.95)', '#0f766e', 4),
-        makeVolBarDataset('당일 물량 (건)', combinedDaily.map(d => d.dayVol), 'rgba(37,99,235,0.58)', '#1d4ed8', 2, false),
-        makeVolBarDataset('새벽 물량 (건)', combinedDaily.map(d => d.dawnVol), 'rgba(99,102,241,0.62)', '#4338ca', 2, false)
+        makeCostLineDataset('통합 건당 간선비 (원/건)', combinedDaily.map(d => d.linehaul), '#e11d48', 'rgba(255,255,255,0.96)', '#be123c', 4),
+        makeCostLineDataset('통합 건당 도급비 (원/건)', combinedDaily.map(d => d.labor), '#f59e0b', 'rgba(255,255,255,0.96)', '#b45309', 4),
+        makeVolBarDataset('전체 물동량 (합산 건)', combinedDaily.map(d => d.vol), 'rgba(59,130,246,0.24)', 'rgba(59,130,246,0.55)', 2, false)
       ];
     }
 
     const costVals = combinedDaily.flatMap(d => {
       if (tab === 'linehaul') return [d.dayLinehaul || 0, d.dawnLinehaul || 0];
       if (tab === 'labor') return [d.dayLabor || 0, d.dawnLabor || 0];
-      return [d.dayLinehaul || 0, d.dawnLinehaul || 0, d.dayLabor || 0, d.dawnLabor || 0];
+      return [d.linehaul || 0, d.labor || 0];
     });
     const maxCost = Math.max(700, ...costVals) + 140;
 
