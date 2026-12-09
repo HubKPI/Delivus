@@ -224,7 +224,7 @@
       <div class="all-hero-header">
         <div>
           <h2 id="allHeroTitle">일별 전체 비교 — 통합 (전체물량 · 건당간선비 · 건당도급비)</h2>
-          <p id="allHeroDesc" class="desc">합산 물량(연블루 막대) · 통합 건당간선비(크림슨선) · 통합 건당도급비(앰버선)</p>
+          <p id="allHeroDesc" class="desc">합산 물량(연블루 막대) · 통합 건당간선비(앰버선) · 통합 건당도급비(틸선)</p>
         </div>
         <div class="all-subtabs" role="tablist" aria-label="전체 그래프 보기 탭">
           <button id="subtabAll" class="all-subtab-btn active" onclick="switchAllSubTab('all')">전체</button>
@@ -367,15 +367,12 @@
   let currentAllSubTab = 'all';
   let liveTargets = { ontime:98.0, misload:0.01, upph:150.0, linehaul:400, labor:150 };
 
+  // 통일 팔레트 (건당도급비 캡처 기준: 당일=앰버, 새벽=틸, 물량=연블루/연회색)
   const PALETTE = {
-    lhColor: '#e11d48',
-    lhBadge: '#be123c',
-    lhDawnColor: '#4f46e5',
-    lhDawnBadge: '#3730a3',
-    lbColor: '#f59e0b',
-    lbBadge: '#b45309',
-    lbDawnColor: '#0d9488',
-    lbDawnBadge: '#0f766e',
+    dayLine: '#f59e0b',
+    dayBadge: '#b45309',
+    dawnLine: '#0d9488',
+    dawnBadge: '#0f766e',
     volDayBg: 'rgba(59,130,246,0.34)',
     volDayBorder: 'rgba(59,130,246,0.72)',
     volDawnBg: 'rgba(100,116,139,0.24)',
@@ -392,8 +389,8 @@
       if (!yCost) return;
       const { linehaul, labor } = chart.$targetCfg;
       [
-        { val: linehaul, color:'rgba(225,29,72,0.65)' },
-        { val: labor, color:'rgba(217,119,6,0.65)' }
+        { val: linehaul, color:'rgba(245,158,11,0.65)' },
+        { val: labor, color:'rgba(13,148,136,0.65)' }
       ].forEach(t => {
         if (!t.val) return;
         const yPos = yCost.getPixelForValue(t.val);
@@ -1029,8 +1026,8 @@
       data: {
         labels: rows.map(d => d.date),
         datasets: [
-          makeCostLineDataset(lhLabel, rows.map(d => d.linehaul), PALETTE.lhColor, PALETTE.lhBadge, [], 4),
-          makeCostLineDataset(lbLabel, rows.map(d => d.labor), PALETTE.lbColor, PALETTE.lbBadge, [], 4),
+          makeCostLineDataset(lhLabel, rows.map(d => d.linehaul), PALETTE.dayLine, PALETTE.dayBadge, [], 4),
+          makeCostLineDataset(lbLabel, rows.map(d => d.labor), PALETTE.dawnLine, PALETTE.dawnBadge, [], 4),
           makeVolBarDataset(volLabel, rows.map(d => d.vol), volBg, volBorder, 2, false)
         ]
       },
@@ -1061,19 +1058,19 @@
 
     if (tab === 'linehaul') {
       titleEl.textContent = '일별 전체 비교 — 건당간선비 (당일 · 새벽)';
-      descEl.textContent = '당일 건당간선비(레드 실선) · 새벽 건당간선비(인디고 실선) · 당일/새벽 물량(연블루·슬레이트 막대)';
+      descEl.textContent = '당일 건당간선비(앰버 실선) · 새벽 건당간선비(틸 실선) · 당일/새벽 물량(연블루·연회색 막대)';
       datasets = [
-        makeCostLineDataset('당일 건당간선비 (원/건)', combinedDaily.map(d => d.dayLinehaul), PALETTE.lhColor, PALETTE.lhBadge, [], 5),
-        makeCostLineDataset('새벽 건당간선비 (원/건)', combinedDaily.map(d => d.dawnLinehaul), PALETTE.lhDawnColor, PALETTE.lhDawnBadge, [], 5),
+        makeCostLineDataset('당일 건당간선비 (원/건)', combinedDaily.map(d => d.dayLinehaul), PALETTE.dayLine, PALETTE.dayBadge, [], 5),
+        makeCostLineDataset('새벽 건당간선비 (원/건)', combinedDaily.map(d => d.dawnLinehaul), PALETTE.dawnLine, PALETTE.dawnBadge, [], 5),
         makeVolBarDataset('당일 물량 (건)', combinedDaily.map(d => d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, 2, false),
         makeVolBarDataset('새벽 물량 (건)', combinedDaily.map(d => d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, 2, false)
       ];
     } else if (tab === 'labor') {
       titleEl.textContent = '일별 전체 비교 — 건당도급비 (당일 · 새벽)';
-      descEl.textContent = '당일 건당도급비(앰버 실선) · 새벽 건당도급비(틸 실선) · 당일/새벽 물량(연블루·슬레이트 막대)';
+      descEl.textContent = '당일 건당도급비(앰버 실선) · 새벽 건당도급비(틸 실선) · 당일/새벽 물량(연블루·연회색 막대)';
       datasets = [
-        makeCostLineDataset('당일 건당도급비 (원/건)', combinedDaily.map(d => d.dayLabor), PALETTE.lbColor, PALETTE.lbBadge, [], 5),
-        makeCostLineDataset('새벽 건당도급비 (원/건)', combinedDaily.map(d => d.dawnLabor), PALETTE.lbDawnColor, PALETTE.lbDawnBadge, [], 5),
+        makeCostLineDataset('당일 건당도급비 (원/건)', combinedDaily.map(d => d.dayLabor), PALETTE.dayLine, PALETTE.dayBadge, [], 5),
+        makeCostLineDataset('새벽 건당도급비 (원/건)', combinedDaily.map(d => d.dawnLabor), PALETTE.dawnLine, PALETTE.dawnBadge, [], 5),
         makeVolBarDataset('당일 물량 (건)', combinedDaily.map(d => d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, 2, false),
         makeVolBarDataset('새벽 물량 (건)', combinedDaily.map(d => d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, 2, false)
       ];
@@ -1088,10 +1085,10 @@
       ];
     } else {
       titleEl.textContent = '일별 전체 비교 — 통합 (전체물량 · 건당간선비 · 건당도급비)';
-      descEl.textContent = '당일+새벽 합산 물량(연블루 막대) · 통합 건당간선비(크림슨선) · 통합 건당도급비(앰버선)';
+      descEl.textContent = '당일+새벽 합산 물량(연블루 막대) · 통합 건당간선비(앰버선) · 통합 건당도급비(틸선)';
       datasets = [
-        makeCostLineDataset('통합 건당 간선비 (원/건)', combinedDaily.map(d => d.linehaul), PALETTE.lhColor, PALETTE.lhBadge, [], 4),
-        makeCostLineDataset('통합 건당 도급비 (원/건)', combinedDaily.map(d => d.labor), PALETTE.lbColor, PALETTE.lbBadge, [], 4),
+        makeCostLineDataset('통합 건당 간선비 (원/건)', combinedDaily.map(d => d.linehaul), PALETTE.dayLine, PALETTE.dayBadge, [], 4),
+        makeCostLineDataset('통합 건당 도급비 (원/건)', combinedDaily.map(d => d.labor), PALETTE.dawnLine, PALETTE.dawnBadge, [], 4),
         makeVolBarDataset('전체 물동량 (합산 건)', combinedDaily.map(d => d.vol), PALETTE.volSumBg, PALETTE.volSumBorder, 2, false)
       ];
     }
@@ -1172,11 +1169,11 @@
     });
 
     document.getElementById('allDayTableBody').innerHTML = dayRows.length
-      ? dayRows.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('')
+      ? dayRows.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#b45309;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#0f766e;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('')
       : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:20px;">집계된 당일 데이터가 없습니다.</td></tr>`;
 
     document.getElementById('allDawnTableBody').innerHTML = dawnRows.length
-      ? dawnRows.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('')
+      ? dawnRows.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#b45309;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#0f766e;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('')
       : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:20px;">집계된 새벽 데이터가 없습니다.</td></tr>`;
   }
 
@@ -1205,7 +1202,7 @@
     const filteredDaily = period === 'monthly' ? allDailyData : allDailyData.filter(d => d.week === period);
     renderDailyChart(filteredDaily);
     document.getElementById('dailyTableBody').innerHTML = filteredDaily.length
-      ? filteredDaily.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('')
+      ? filteredDaily.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#b45309;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#0f766e;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('')
       : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:24px;">집계된 일별 데이터가 없습니다.</td></tr>`;
     updateUnitSection();
   }
