@@ -224,7 +224,7 @@
       <div class="all-hero-header">
         <div>
           <h2 id="allHeroTitle">일별 전체 비교 — 통합 (전체물량 · 건당간선비 · 건당도급비)</h2>
-          <p id="allHeroDesc" class="desc">합산 물량(연블루 막대) · 통합 건당간선비(레드선) · 통합 건당도급비(앰버선)</p>
+          <p id="allHeroDesc" class="desc">합산 물량(연블루 막대) · 통합 건당간선비(크림슨선) · 통합 건당도급비(앰버선)</p>
         </div>
         <div class="all-subtabs" role="tablist" aria-label="전체 그래프 보기 탭">
           <button id="subtabAll" class="all-subtab-btn active" onclick="switchAllSubTab('all')">전체</button>
@@ -367,16 +367,19 @@
   let currentAllSubTab = 'all';
   let liveTargets = { ontime:98.0, misload:0.01, upph:150.0, linehaul:400, labor:150 };
 
-  // 대시보드 전체 통일 색상 (간선=레드, 도급=앰버, 물량=연블루, 새벽=점선/톤차이)
   const PALETTE = {
     lhColor: '#e11d48',
     lhBadge: '#be123c',
+    lhDawnColor: '#4f46e5',
+    lhDawnBadge: '#3730a3',
     lbColor: '#f59e0b',
     lbBadge: '#b45309',
+    lbDawnColor: '#0d9488',
+    lbDawnBadge: '#0f766e',
     volDayBg: 'rgba(59,130,246,0.34)',
     volDayBorder: 'rgba(59,130,246,0.72)',
-    volDawnBg: 'rgba(59,130,246,0.18)',
-    volDawnBorder: 'rgba(37,99,235,0.55)',
+    volDawnBg: 'rgba(100,116,139,0.24)',
+    volDawnBorder: 'rgba(71,85,105,0.62)',
     volSumBg: 'rgba(59,130,246,0.24)',
     volSumBorder: 'rgba(59,130,246,0.55)'
   };
@@ -1058,34 +1061,34 @@
 
     if (tab === 'linehaul') {
       titleEl.textContent = '일별 전체 비교 — 건당간선비 (당일 · 새벽)';
-      descEl.textContent = '당일 건당간선비(레드 실선) · 새벽 건당간선비(레드 점선) · 당일/새벽 물량(연블루 막대)';
+      descEl.textContent = '당일 건당간선비(레드 실선) · 새벽 건당간선비(인디고 실선) · 당일/새벽 물량(연블루·슬레이트 막대)';
       datasets = [
         makeCostLineDataset('당일 건당간선비 (원/건)', combinedDaily.map(d => d.dayLinehaul), PALETTE.lhColor, PALETTE.lhBadge, [], 5),
-        makeCostLineDataset('새벽 건당간선비 (원/건)', combinedDaily.map(d => d.dawnLinehaul), PALETTE.lhColor, PALETTE.lhBadge, [6, 4], 5),
+        makeCostLineDataset('새벽 건당간선비 (원/건)', combinedDaily.map(d => d.dawnLinehaul), PALETTE.lhDawnColor, PALETTE.lhDawnBadge, [], 5),
         makeVolBarDataset('당일 물량 (건)', combinedDaily.map(d => d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, 2, false),
         makeVolBarDataset('새벽 물량 (건)', combinedDaily.map(d => d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, 2, false)
       ];
     } else if (tab === 'labor') {
       titleEl.textContent = '일별 전체 비교 — 건당도급비 (당일 · 새벽)';
-      descEl.textContent = '당일 건당도급비(앰버 실선) · 새벽 건당도급비(앰버 점선) · 당일/새벽 물량(연블루 막대)';
+      descEl.textContent = '당일 건당도급비(앰버 실선) · 새벽 건당도급비(틸 실선) · 당일/새벽 물량(연블루·슬레이트 막대)';
       datasets = [
         makeCostLineDataset('당일 건당도급비 (원/건)', combinedDaily.map(d => d.dayLabor), PALETTE.lbColor, PALETTE.lbBadge, [], 5),
-        makeCostLineDataset('새벽 건당도급비 (원/건)', combinedDaily.map(d => d.dawnLabor), PALETTE.lbColor, PALETTE.lbBadge, [6, 4], 5),
+        makeCostLineDataset('새벽 건당도급비 (원/건)', combinedDaily.map(d => d.dawnLabor), PALETTE.lbDawnColor, PALETTE.lbDawnBadge, [], 5),
         makeVolBarDataset('당일 물량 (건)', combinedDaily.map(d => d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, 2, false),
         makeVolBarDataset('새벽 물량 (건)', combinedDaily.map(d => d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, 2, false)
       ];
     } else if (tab === 'volume') {
       titleEl.textContent = '일별 전체 비교 — 물량 (당일 · 새벽 · 합산)';
-      descEl.textContent = '당일 물량 · 새벽 물량 · 합산 물량 (연블루 통일 톤)';
+      descEl.textContent = '당일 물량 · 새벽 물량 · 합산 물량 (전체 수량 표시)';
       useCostAxis = false;
       datasets = [
         makeVolBarDataset('당일 물량 (건)', combinedDaily.map(d => d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, 1, true),
         makeVolBarDataset('새벽 물량 (건)', combinedDaily.map(d => d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, 1, true),
-        makeVolBarDataset('합산 물량 (당일+새벽)', combinedDaily.map(d => d.vol), PALETTE.volSumBg, PALETTE.volSumBorder, 2, false)
+        makeVolBarDataset('합산 물량 (당일+새벽)', combinedDaily.map(d => d.vol), PALETTE.volSumBg, PALETTE.volSumBorder, 2, true)
       ];
     } else {
       titleEl.textContent = '일별 전체 비교 — 통합 (전체물량 · 건당간선비 · 건당도급비)';
-      descEl.textContent = '당일+새벽 합산 물량(연블루 막대) · 통합 건당간선비(레드선) · 통합 건당도급비(앰버선)';
+      descEl.textContent = '당일+새벽 합산 물량(연블루 막대) · 통합 건당간선비(크림슨선) · 통합 건당도급비(앰버선)';
       datasets = [
         makeCostLineDataset('통합 건당 간선비 (원/건)', combinedDaily.map(d => d.linehaul), PALETTE.lhColor, PALETTE.lhBadge, [], 4),
         makeCostLineDataset('통합 건당 도급비 (원/건)', combinedDaily.map(d => d.labor), PALETTE.lbColor, PALETTE.lbBadge, [], 4),
@@ -1124,7 +1127,7 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        layout: { padding: { top: 22 } },
+        layout: { padding: { top: tab === 'volume' ? 28 : 22 } },
         scales
       }
     });
