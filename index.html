@@ -1049,19 +1049,21 @@
 
     if (tab === 'linehaul') {
       titleEl.textContent = '일별 전체 비교 — 건당간선비 (당일 · 새벽)';
-      descEl.textContent = '당일 건당간선비(진홍선) · 새벽 건당간선비(보라선) · 참고용 합산 물량(연막대)';
+      descEl.textContent = '당일 건당간선비(진홍선) · 새벽 건당간선비(보라선) · 당일 물량(파랑 막대) · 새벽 물량(인디고 막대)';
       datasets = [
         makeCostLineDataset('당일 건당간선비 (원/건)', combinedDaily.map(d => d.dayLinehaul), '#e11d48', 'rgba(255,255,255,0.96)', '#be123c', 5),
         makeCostLineDataset('새벽 건당간선비 (원/건)', combinedDaily.map(d => d.dawnLinehaul), '#9333ea', 'rgba(255,255,255,0.96)', '#6b21a8', 5),
-        makeVolBarDataset('합산 물량 (당일+새벽)', combinedDaily.map(d => d.vol), 'rgba(148,163,184,0.18)', 'rgba(148,163,184,0.45)', 3, false)
+        makeVolBarDataset('당일 물량 (건)', combinedDaily.map(d => d.dayVol), 'rgba(37,99,235,0.55)', '#1d4ed8', 2, false),
+        makeVolBarDataset('새벽 물량 (건)', combinedDaily.map(d => d.dawnVol), 'rgba(99,102,241,0.58)', '#4338ca', 2, false)
       ];
     } else if (tab === 'labor') {
       titleEl.textContent = '일별 전체 비교 — 건당도급비 (당일 · 새벽)';
-      descEl.textContent = '당일 건당도급비(앰버선) · 새벽 건당도급비(청록선) · 참고용 합산 물량(연막대)';
+      descEl.textContent = '당일 건당도급비(앰버선) · 새벽 건당도급비(청록선) · 당일 물량(파랑 막대) · 새벽 물량(인디고 막대)';
       datasets = [
         makeCostLineDataset('당일 건당도급비 (원/건)', combinedDaily.map(d => d.dayLabor), '#f59e0b', 'rgba(255,255,255,0.96)', '#b45309', 5),
         makeCostLineDataset('새벽 건당도급비 (원/건)', combinedDaily.map(d => d.dawnLabor), '#0d9488', 'rgba(255,255,255,0.96)', '#0f766e', 5),
-        makeVolBarDataset('합산 물량 (당일+새벽)', combinedDaily.map(d => d.vol), 'rgba(148,163,184,0.18)', 'rgba(148,163,184,0.45)', 3, false)
+        makeVolBarDataset('당일 물량 (건)', combinedDaily.map(d => d.dayVol), 'rgba(37,99,235,0.55)', '#1d4ed8', 2, false),
+        makeVolBarDataset('새벽 물량 (건)', combinedDaily.map(d => d.dawnVol), 'rgba(99,102,241,0.58)', '#4338ca', 2, false)
       ];
     } else if (tab === 'volume') {
       titleEl.textContent = '일별 전체 비교 — 물량 (당일 · 새벽 · 합산)';
