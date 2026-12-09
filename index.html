@@ -1,374 +1,3 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HUB 운영 KPI 종합 대시보드</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
-  <style>
-    :root {
-      --bg:#f1f5f9;
-      --navy-header:#27496d;
-      --slate-blue:#3b6998;
-      --card:#ffffff;
-      --text:#0f172a;
-      --muted:#64748b;
-      --border:#cbd5e1;
-      --danger:#b91c1c;
-      --danger-bg:#fee2e2;
-      --success:#15803d;
-      --success-bg:#dcfce7;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin:0;
-      padding:20px 24px 36px;
-      font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;
-      background:var(--bg);
-      color:var(--text);
-    }
-    .container { max-width:1380px; margin:0 auto; }
-
-    header {
-      background:linear-gradient(135deg,#27496d 0%,#3b6998 100%);
-      color:#fff;
-      padding:18px 24px;
-      border-radius:12px;
-      display:flex;
-      flex-wrap:wrap;
-      justify-content:space-between;
-      align-items:center;
-      gap:12px;
-      margin-bottom:18px;
-      box-shadow:0 4px 12px rgba(39,73,109,0.16);
-      transition:background 0.25s ease;
-    }
-    header.dawn-theme { background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%); }
-    header.all-theme { background:linear-gradient(135deg,#1e3a5f 0%,#0f766e 100%); }
-    header h1 { margin:0; font-size:21px; font-weight:800; letter-spacing:-0.3px; }
-    header p { margin:4px 0 0; font-size:12.5px; color:#dbeafe; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-
-    .sync-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(255,255,255,0.16); color:#e0f2fe; }
-    .sync-badge.live { background:#dcfce7; color:#15803d; }
-    .sync-badge.err { background:#fee2e2; color:#b91c1c; }
-
-    .period-box { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-    .shift-toggle { display:inline-flex; background:rgba(15,23,42,0.45); border:1px solid #93c5fd; border-radius:8px; padding:3px; gap:2px; }
-    .shift-btn { padding:6px 14px; border:none; background:transparent; color:#cbd5e1; font-size:13px; font-weight:700; border-radius:6px; cursor:pointer; transition:0.15s; }
-    .shift-btn.active { background:#ffffff; color:#1e3a5f; box-shadow:0 1px 4px rgba(0,0,0,0.2); }
-    .period-box label { font-size:12.5px; font-weight:600; color:#e0f2fe; }
-    .period-select { padding:7px 11px; border:1px solid #93c5fd; background:#1e3a5f; color:#fff; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }
-    .refresh-btn { padding:8px 12px; border:1px solid #93c5fd; background:rgba(255,255,255,0.12); color:#fff; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }
-    .refresh-btn:hover { background:rgba(255,255,255,0.22); }
-
-    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; margin-bottom:18px; }
-    .kpi-card { background:var(--card); border-radius:10px; border:1px solid var(--border); overflow:hidden; box-shadow:0 2px 6px rgba(39,73,109,0.06); }
-    .kpi-top { background:var(--slate-blue); color:#fff; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; gap:6px; }
-    .kpi-title { font-size:12px; font-weight:700; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
-    .kpi-body { padding:13px 14px; }
-    .badge { font-size:10.5px; font-weight:700; padding:2px 6px; border-radius:4px; white-space:nowrap; flex-shrink:0; }
-    .badge.miss { background:var(--danger-bg); color:var(--danger); }
-    .badge.ok { background:var(--success-bg); color:var(--success); }
-    .badge.neutral { background:#e0f2fe; color:#1e40af; }
-    .kpi-val { font-size:21px; font-weight:800; color:#0f172a; margin-bottom:4px; letter-spacing:-0.4px; }
-    .kpi-sub { font-size:11.5px; color:var(--muted); }
-
-    .grid-4 { display:grid; grid-template-columns:repeat(2,1fr); grid-auto-rows:495px; gap:16px; }
-    @media (max-width:960px) { .grid-4 { grid-template-columns:1fr; grid-auto-rows:auto; } }
-
-    .all-layout { display:flex; flex-direction:column; gap:18px; }
-    .all-hero-panel {
-      background:var(--card);
-      border-radius:10px;
-      border:1px solid var(--border);
-      box-shadow:0 2px 8px rgba(39,73,109,0.07);
-      display:flex;
-      flex-direction:column;
-      height:485px;
-      overflow:hidden;
-    }
-    .all-hero-header {
-      background:#f8fafc;
-      border-bottom:1px solid #e2e8f0;
-      padding:12px 18px;
-      display:flex;
-      flex-wrap:wrap;
-      justify-content:space-between;
-      align-items:center;
-      gap:10px;
-      flex-shrink:0;
-    }
-    .all-hero-header h2 { margin:0; font-size:15px; color:#1e3a5f; display:flex; align-items:center; gap:6px; }
-    .all-hero-header h2::before { content:"■"; color:#3b6998; font-size:12px; }
-    .all-hero-header .desc { margin:3px 0 0; font-size:12px; color:var(--muted); }
-
-    .all-subtabs {
-      display:inline-flex;
-      background:#e2e8f0;
-      padding:3px;
-      border-radius:8px;
-      gap:3px;
-    }
-    .all-subtab-btn {
-      padding:6px 13px;
-      border:none;
-      background:transparent;
-      color:#475569;
-      font-size:12.5px;
-      font-weight:700;
-      border-radius:6px;
-      cursor:pointer;
-      transition:0.15s;
-      white-space:nowrap;
-    }
-    .all-subtab-btn:hover { color:#0f172a; }
-    .all-subtab-btn.active {
-      background:#ffffff;
-      color:#1e3a5f;
-      box-shadow:0 1px 3px rgba(15,23,42,0.14);
-    }
-
-    .all-shift-stack {
-      display:flex;
-      flex-direction:column;
-      gap:18px;
-    }
-    .shift-section-card {
-      background:var(--card);
-      border-radius:12px;
-      border:1px solid var(--border);
-      box-shadow:0 2px 8px rgba(39,73,109,0.07);
-      overflow:hidden;
-    }
-    .shift-section-banner {
-      padding:11px 18px;
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      gap:10px;
-      border-bottom:1px solid #e2e8f0;
-      font-weight:800;
-      font-size:14.5px;
-    }
-    .shift-section-banner.day-banner { background:#eff6ff; color:#1e3a8a; }
-    .shift-section-banner.dawn-banner { background:#eef2ff; color:#312e81; }
-    .shift-section-meta { font-size:12px; font-weight:600; color:#475569; }
-    .shift-split-grid {
-      display:grid;
-      grid-template-columns:1.15fr 0.85fr;
-      gap:16px;
-      padding:16px 18px;
-      height:430px;
-    }
-    @media (max-width:960px) {
-      .all-hero-panel { height:410px; }
-      .shift-split-grid { grid-template-columns:1fr; height:auto; }
-      .split-chart-box { height:300px; }
-      .split-table-box { height:320px; }
-    }
-    .split-chart-box { display:flex; flex-direction:column; min-height:0; height:100%; }
-    .split-table-box { display:flex; flex-direction:column; min-height:0; height:100%; }
-    .sub-caption { font-size:12px; color:var(--muted); margin:0 0 8px; }
-
-    .panel { background:var(--card); border-radius:10px; border:1px solid var(--border); box-shadow:0 2px 6px rgba(39,73,109,0.06); display:flex; flex-direction:column; height:100%; overflow:hidden; }
-    .panel-header { background:#f8fafc; border-bottom:1px solid #e2e8f0; padding:13px 18px; flex-shrink:0; }
-    .panel-header h2 { margin:0; font-size:15px; color:#1e3a5f; display:flex; align-items:center; gap:6px; }
-    .panel-header h2::before { content:"■"; color:#3b6998; font-size:12px; }
-    .panel-header .desc { margin:3px 0 0; font-size:12px; color:var(--muted); }
-    .panel-content { padding:14px 18px; flex:1; min-height:0; display:flex; flex-direction:column; }
-    .panel-scroll { flex:1; min-height:0; overflow-y:auto; border:1px solid #cbd5e1; border-radius:6px; }
-    .chart-wrap { position:relative; flex:1; min-height:0; width:100%; }
-
-    table { width:100%; border-collapse:collapse; font-size:13px; table-layout:fixed; }
-    th,td { padding:8px 12px; border-bottom:1px solid #e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    th { background:var(--slate-blue); color:#fff; font-weight:600; position:sticky; top:0; z-index:1; }
-    tbody tr:nth-child(even) { background:#f8fafc; }
-    tbody tr:hover { background:#eff6ff; }
-
-    .filter-bar { display:flex; gap:8px; margin-bottom:10px; flex-shrink:0; }
-    .filter-bar select,.filter-bar input { padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; background:#f8fafc; }
-    .unit-chart-box { height:195px; flex-shrink:0; margin-bottom:10px; padding:8px 10px 4px; background:#f8fafc; border-radius:6px; border:1px solid #e2e8f0; }
-  </style>
-</head>
-<body>
-<div class="container">
-  <header id="mainHeader">
-    <div>
-      <h1 id="mainTitle">HUB 운영 KPI 종합 대시보드 (당일)</h1>
-      <p><span id="sheetLabel">기준 시트: KPI_test_chany (당일)</span><span id="syncStatus" class="sync-badge">● 시트 데이터 동기화 중...</span></p>
-    </div>
-    <div class="period-box">
-      <div class="shift-toggle">
-        <button id="btnDay" class="shift-btn active" onclick="switchShift('day')">당일</button>
-        <button id="btnDawn" class="shift-btn" onclick="switchShift('dawn')">새벽</button>
-        <button id="btnAll" class="shift-btn" onclick="switchShift('all')">전체</button>
-      </div>
-
-      <label for="yearSelect">연도</label>
-      <select id="yearSelect" class="period-select" onchange="onYearChange()">
-        <option value="2026" selected>2026년</option>
-      </select>
-
-      <label for="monthSelect">월</label>
-      <select id="monthSelect" class="period-select" onchange="onMonthChange()">
-        <option value="12" selected>12월</option>
-      </select>
-
-      <label for="weekSelect">주차</label>
-      <select id="weekSelect" class="period-select" onchange="onPeriodSelectionChange()">
-        <option value="monthly" selected>월간 누적</option>
-        <option value="w1">1주차</option>
-        <option value="w2">2주차</option>
-        <option value="w3">3주차</option>
-        <option value="w4">4주차</option>
-        <option value="w5">5주차</option>
-      </select>
-
-      <button class="refresh-btn" onclick="syncAllSheets()">새로고침</button>
-    </div>
-  </header>
-
-  <div class="kpi-grid" id="kpiCards"></div>
-
-  <div id="allView" class="all-layout" style="display:none;">
-    <div class="all-hero-panel">
-      <div class="all-hero-header">
-        <div>
-          <h2 id="allHeroTitle">일별 전체 비교 — 통합 (전체물량 · 건당간선비 · 건당도급비)</h2>
-          <p id="allHeroDesc" class="desc">당일+새벽 합산 물량(연블루 막대) · 통합 건당간선비(빨간선) · 통합 건당도급비(노란선)</p>
-        </div>
-        <div class="all-subtabs" role="tablist" aria-label="전체 그래프 보기 탭">
-          <button id="subtabAll" class="all-subtab-btn active" onclick="switchAllSubTab('all')">전체</button>
-          <button id="subtabLinehaul" class="all-subtab-btn" onclick="switchAllSubTab('linehaul')">건당간선비</button>
-          <button id="subtabLabor" class="all-subtab-btn" onclick="switchAllSubTab('labor')">건당도급비</button>
-          <button id="subtabVolume" class="all-subtab-btn" onclick="switchAllSubTab('volume')">물량</button>
-        </div>
-      </div>
-      <div class="panel-content">
-        <div class="chart-wrap"><canvas id="allHeroChart"></canvas></div>
-      </div>
-    </div>
-
-    <div class="all-shift-stack">
-      <section class="shift-section-card">
-        <div class="shift-section-banner day-banner">
-          <span>당일 운영 상세 (그래프 & 일별 집계)</span>
-          <span id="allDayMeta" class="shift-section-meta">당일 기준</span>
-        </div>
-        <div class="shift-split-grid">
-          <div class="split-chart-box">
-            <p class="sub-caption">당일 물동량(막대) · 건당 간선비 · 건당 도급비</p>
-            <div class="chart-wrap"><canvas id="allDayChart"></canvas></div>
-          </div>
-          <div class="split-table-box">
-            <p class="sub-caption">당일 일별 물동량 및 건당 간선·도급비</p>
-            <div class="panel-scroll">
-              <table>
-                <colgroup><col style="width:26%;"/><col style="width:26%;"/><col style="width:24%;"/><col style="width:24%;"/></colgroup>
-                <thead><tr><th style="text-align:left;">일자</th><th style="text-align:right;">당일물량</th><th style="text-align:right;">건당간선비</th><th style="text-align:right;">건당도급비</th></tr></thead>
-                <tbody id="allDayTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="shift-section-card">
-        <div class="shift-section-banner dawn-banner">
-          <span>새벽 운영 상세 (그래프 & 일별 집계)</span>
-          <span id="allDawnMeta" class="shift-section-meta">새벽 기준</span>
-        </div>
-        <div class="shift-split-grid">
-          <div class="split-chart-box">
-            <p class="sub-caption">새벽 물동량(막대) · 건당 간선비 · 건당 도급비</p>
-            <div class="chart-wrap"><canvas id="allDawnChart"></canvas></div>
-          </div>
-          <div class="split-table-box">
-            <p class="sub-caption">새벽 일별 물동량 및 건당 간선·도급비</p>
-            <div class="panel-scroll">
-              <table>
-                <colgroup><col style="width:26%;"/><col style="width:26%;"/><col style="width:24%;"/><col style="width:24%;"/></colgroup>
-                <thead><tr><th style="text-align:left;">일자</th><th style="text-align:right;">새벽물량</th><th style="text-align:right;">건당간선비</th><th style="text-align:right;">건당도급비</th></tr></thead>
-                <tbody id="allDawnTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-  </div>
-
-  <div class="grid-4" id="mainGrid">
-    <div class="panel">
-      <div class="panel-header">
-        <h2>일별 물동량 & 건당 단가 추이</h2>
-        <p id="dailyChartDesc" class="desc">전체 물동량(연블루 막대) · 건당 간선비(목표 ₩400 점선) · 건당 도급비(목표 ₩150 점선)</p>
-      </div>
-      <div class="panel-content"><div class="chart-wrap"><canvas id="dailyChart"></canvas></div></div>
-    </div>
-
-    <div class="panel" id="kpiTablePanel">
-      <div class="panel-header">
-        <h2>5대 핵심 KPI 달성 현황 (목표 대비 실적)</h2>
-        <p class="desc">01_KPI / 05_목표 시트 기준</p>
-      </div>
-      <div class="panel-content">
-        <div class="panel-scroll">
-          <table>
-            <colgroup><col style="width:14%;"/><col style="width:30%;"/><col style="width:19%;"/><col style="width:21%;"/><col style="width:16%;"/></colgroup>
-            <thead><tr><th style="text-align:left;">구분</th><th style="text-align:left;">핵심 KPI</th><th style="text-align:right;">목표치</th><th style="text-align:right;">현재 실적</th><th style="text-align:center;">달성 여부</th></tr></thead>
-            <tbody id="kpiTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-header">
-        <h2>일별 물동량 및 건당 간선·도급비 상세</h2>
-        <p id="dailyTableDesc" class="desc">01_KPI / 02_UPPH / 04_간선 일별 집계 내역</p>
-      </div>
-      <div class="panel-content">
-        <div class="panel-scroll">
-          <table>
-            <colgroup><col style="width:26%;"/><col style="width:26%;"/><col style="width:24%;"/><col style="width:24%;"/></colgroup>
-            <thead><tr><th style="text-align:left;">일자</th><th style="text-align:right;">전체물량</th><th style="text-align:right;">건당간선비</th><th style="text-align:right;">건당도급비</th></tr></thead>
-            <tbody id="dailyTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel" id="unitPanel">
-      <div class="panel-header">
-        <h2>유닛별 건당단가 (기간별 평균 비교)</h2>
-        <p id="unitChartDesc" class="desc">07_유닛별간선비 시트 기준 · 월간 누적 평균 단가</p>
-      </div>
-      <div class="panel-content">
-        <div class="filter-bar">
-          <select id="regionFilter" onchange="updateUnitSection()">
-            <option value="ALL">전체 권역 (40개 유닛)</option>
-            <option value="서울">서울 지역</option>
-            <option value="경기">경기 지역</option>
-            <option value="인천">인천 지역</option>
-            <option value="충청">충청 지역</option>
-          </select>
-          <input type="text" id="unitSearch" placeholder="유닛명 검색 (예: 안양, 청주)" oninput="updateUnitSection()" />
-        </div>
-        <div class="unit-chart-box"><canvas id="unitChart"></canvas></div>
-        <div class="panel-scroll">
-          <table>
-            <colgroup><col style="width:22%;"/><col style="width:46%;"/><col style="width:32%;"/></colgroup>
-            <thead><tr><th style="text-align:left;">권역</th><th style="text-align:left;">유닛 이름</th><th style="text-align:right;">기간 평균단가</th></tr></thead>
-            <tbody id="unitTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
 <script>
   const API_URLS = {
     day: 'https://script.google.com/macros/s/AKfycbwS3YsVc5XtaJ5qgcsu1nXwOW9EtYs-2XYlhCKL-DdTjntft_RSTE6ej6tk2AqJzhmCDQ/exec',
@@ -456,7 +85,6 @@
     { region:'충청', name:'대전서구 유닛', avg:338, daily:{'26-12-01':247,'26-12-02':249,'26-12-03':203,'26-12-04':344,'26-12-05':536,'26-12-06':420,'26-12-07':369} }
   ];
 
-  // 시프트별 전체(연-월-주차) 집계 저장소
   const shiftCache = {
     day: {
       targets: { ontime:98.0, misload:0.01, upph:150.0, linehaul:400, labor:150 },
@@ -504,6 +132,26 @@
   let allDailyData = [];
   let unitData = [];
 
+  function findColumnIndexByKeywords(headerRow, keywords) {
+    if (!Array.isArray(headerRow)) return -1;
+    for (let i = 0; i < headerRow.length; i++) {
+      const cell = String(headerRow[i] || '').replace(/\s+/g, '').toLowerCase();
+      if (!cell) continue;
+      if (keywords.some(kw => cell.includes(kw.replace(/\s+/g, '').toLowerCase()))) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  function findHeaderRowIndex(rows) {
+    if (!Array.isArray(rows)) return -1;
+    return rows.findIndex(r => Array.isArray(r) && r.some(c => {
+      const s = String(c || '').replace(/\s+/g, '');
+      return s.includes('건당도급') || s.includes('도급비') || s.includes('물량') || s.includes('일자');
+    }));
+  }
+
   function parseYmFromDKey(dKey) {
     const m = String(dKey || '').match(/^(\d{2})-(\d{2})-(\d{2})$/);
     if (!m) return { year: '2026', month: '12', ym: '2026-12' };
@@ -530,11 +178,7 @@
     const yearSel = document.getElementById('yearSelect');
     const prevYear = yearSel.value;
     yearSel.innerHTML = years.map(y => `<option value="${y}">${y}년</option>`).join('');
-    if (years.includes(prevYear)) {
-      yearSel.value = prevYear;
-    } else {
-      yearSel.value = years[years.length - 1] || '2026';
-    }
+    yearSel.value = years.includes(prevYear) ? prevYear : (years[years.length - 1] || '2026');
 
     updateMonthOptionsForYear(sortedYms);
   }
@@ -564,11 +208,7 @@
     const monthSel = document.getElementById('monthSelect');
     const prevMonth = monthSel.value;
     monthSel.innerHTML = months.map(m => `<option value="${m}">${Number(m)}월</option>`).join('');
-    if (months.includes(prevMonth)) {
-      monthSel.value = prevMonth;
-    } else {
-      monthSel.value = months[months.length - 1] || '12';
-    }
+    monthSel.value = months.includes(prevMonth) ? prevMonth : (months[months.length - 1] || '12');
   }
 
   function getSelectedYearMonth() {
@@ -581,24 +221,14 @@
     return document.getElementById('weekSelect').value || 'monthly';
   }
 
-  function onYearChange() {
-    updateMonthOptionsForYear();
-    switchPeriod(getSelectedWeek());
-  }
-
-  function onMonthChange() {
-    switchPeriod(getSelectedWeek());
-  }
-
-  function onPeriodSelectionChange() {
-    switchPeriod(getSelectedWeek());
-  }
+  function onYearChange() { updateMonthOptionsForYear(); switchPeriod(getSelectedWeek()); }
+  function onMonthChange() { switchPeriod(getSelectedWeek()); }
+  function onPeriodSelectionChange() { switchPeriod(getSelectedWeek()); }
 
   function computeMetricsFromDailyRows(rows, ym, period) {
     const weekLabels = { monthly:'월간 누적', w1:'1주차', w2:'2주차', w3:'3주차', w4:'4주차', w5:'5주차' };
     const badge = weekLabels[period] || period;
     const mLabel = `${Number(ym.slice(5, 7))}월`;
-
     if (!rows || !rows.length) return null;
 
     const sv = rows.reduce((s, x) => s + (x.vol || 0), 0);
@@ -608,7 +238,9 @@
     const sh = upphRecs.reduce((s, x) => s + (x.hours || 0), 0);
 
     const lbRecs = rows.filter(x => (x.labor || 0) > 0);
-    const avgLb = lbRecs.length ? lbRecs.reduce((s, x) => s + x.labor, 0) / lbRecs.length : 0;
+    const avgLb = sv > 0 && rows.some(x => (x.lbCost || 0) > 0)
+      ? rows.reduce((s, x) => s + (x.lbCost || 0), 0) / sv
+      : (lbRecs.length ? lbRecs.reduce((s, x) => s + x.labor, 0) / lbRecs.length : 0);
 
     const lhRecs = rows.filter(x => (x.linehaul || 0) > 0);
     const avgLh = lhRecs.length ? lhRecs.reduce((s, x) => s + x.linehaul, 0) / lhRecs.length : 0;
@@ -624,21 +256,14 @@
 
     const firstD = rows[0].dKey.slice(3).replace('-', '/');
     const lastD = rows[rows.length - 1].dKey.slice(3).replace('-', '/');
-    const sub = period === 'monthly'
-      ? `${mLabel} (${firstD} ~ ${lastD} 누적)`
-      : `${mLabel} ${badge} (${firstD} ~ ${lastD})`;
+    const sub = period === 'monthly' ? `${mLabel} (${firstD} ~ ${lastD} 누적)` : `${mLabel} ${badge} (${firstD} ~ ${lastD})`;
 
     return {
-      vol: Math.round(sv),
-      sub,
-      badge,
-      ontime,
+      vol: Math.round(sv), sub, badge, ontime,
       misload: sv > 0 ? (se / sv) * 100 : 0,
       upph: sh > 0 ? (upphVol / sh) : 0,
-      linehaul: avgLh,
-      totalLinehaul: Math.round(slh),
-      labor: avgLb,
-      totalLabor: Math.round(sl),
+      linehaul: avgLh, totalLinehaul: Math.round(slh),
+      labor: avgLb, totalLabor: Math.round(sl),
       avgLabor: ss > 0 ? Math.round(sl / ss) : 0,
       damage: sd
     };
@@ -648,89 +273,57 @@
     const cache = shiftCache[shiftKey];
     const ymDaily = (cache.dailyData || []).filter(d => parseYmFromDKey(d.dKey).ym === ym);
     const targetRows = period === 'monthly' ? ymDaily : ymDaily.filter(d => d.week === period);
-
-    const sheetOverride = cache.sheetMetrics && cache.sheetMetrics[ym] && cache.sheetMetrics[ym][period];
-    if (sheetOverride) {
-      return sheetOverride;
-    }
-    return computeMetricsFromDailyRows(targetRows, ym, period);
+    const computed = computeMetricsFromDailyRows(targetRows, ym, period);
+    if (computed && computed.vol > 0) return computed;
+    return cache.sheetMetrics && cache.sheetMetrics[ym] && cache.sheetMetrics[ym][period] || null;
   }
 
   function buildCombinedDataForYm(ym) {
-    const dayMap = {};
-    const dawnMap = {};
-    const allKeys = new Set();
-
+    const dayMap = {}, dawnMap = {}, allKeys = new Set();
     (shiftCache.day.dailyData || []).filter(d => parseYmFromDKey(d.dKey).ym === ym).forEach(d => {
-      const k = d.dKey;
-      allKeys.add(k);
+      allKeys.add(d.dKey);
       const lhC = d.lhCost !== undefined ? d.lhCost : (d.linehaul ? d.linehaul * d.vol : 0);
       const lbC = d.lbCost !== undefined ? d.lbCost : (d.labor ? d.labor * d.vol : 0);
       const unitLh = d.linehaul !== null && d.linehaul !== undefined ? Number(d.linehaul) : (d.vol > 0 && lhC > 0 ? Number((lhC / d.vol).toFixed(1)) : null);
       const unitLb = d.labor !== null && d.labor !== undefined ? Number(d.labor) : (d.vol > 0 && lbC > 0 ? Number((lbC / d.vol).toFixed(1)) : null);
-      dayMap[k] = { week: d.week, dKey: k, date: d.date, vol: d.vol, lhCost: lhC, lbCost: lbC, linehaul: unitLh, labor: unitLb };
+      dayMap[d.dKey] = { week: d.week, dKey: d.dKey, date: d.date, vol: d.vol, lhCost: lhC, lbCost: lbC, linehaul: unitLh, labor: unitLb };
     });
-
     (shiftCache.dawn.dailyData || []).filter(d => parseYmFromDKey(d.dKey).ym === ym).forEach(d => {
-      const k = d.dKey;
-      allKeys.add(k);
+      allKeys.add(d.dKey);
       const lhC = d.lhCost !== undefined ? d.lhCost : (d.linehaul ? d.linehaul * d.vol : 0);
       const lbC = d.lbCost !== undefined ? d.lbCost : (d.labor ? d.labor * d.vol : 0);
       const unitLh = d.linehaul !== null && d.linehaul !== undefined ? Number(d.linehaul) : (d.vol > 0 && lhC > 0 ? Number((lhC / d.vol).toFixed(1)) : null);
       const unitLb = d.labor !== null && d.labor !== undefined ? Number(d.labor) : (d.vol > 0 && lbC > 0 ? Number((lbC / d.vol).toFixed(1)) : null);
-      dawnMap[k] = { week: d.week, dKey: k, date: d.date, vol: d.vol, lhCost: lhC, lbCost: lbC, linehaul: unitLh, labor: unitLb };
+      dawnMap[d.dKey] = { week: d.week, dKey: d.dKey, date: d.date, vol: d.vol, lhCost: lhC, lbCost: lbC, linehaul: unitLh, labor: unitLb };
     });
 
-    const dailyList = Array.from(allKeys)
-      .sort((a, b) => a.localeCompare(b))
-      .map(k => {
-        const dy = dayMap[k];
-        const dw = dawnMap[k];
-        const week = (dy && dy.week) || (dw && dw.week) || getWeekKeyFromDateStr(k) || 'w1';
-        const date = (dy && dy.date) || (dw && dw.date) || k.slice(3);
-        const dayVol = dy ? Math.round(dy.vol) : 0;
-        const dawnVol = dw ? Math.round(dw.vol) : 0;
-        const totVol = dayVol + dawnVol;
-        const totLh = Math.round((dy ? dy.lhCost : 0) + (dw ? dw.lhCost : 0));
-        const totLb = Math.round((dy ? dy.lbCost : 0) + (dw ? dw.lbCost : 0));
-
-        return {
-          week,
-          dKey: k,
-          date,
-          dayVol,
-          dawnVol,
-          dayLinehaul: dy ? dy.linehaul : null,
-          dawnLinehaul: dw ? dw.linehaul : null,
-          dayLabor: dy ? dy.labor : null,
-          dawnLabor: dw ? dw.labor : null,
-          vol: totVol,
-          lhCost: totLh,
-          lbCost: totLb,
-          linehaul: totVol > 0 && totLh > 0 ? Number((totLh / totVol).toFixed(1)) : null,
-          labor: totVol > 0 && totLb > 0 ? Number((totLb / totVol).toFixed(1)) : null
-        };
-      });
-
-    return dailyList;
+    return Array.from(allKeys).sort((a, b) => a.localeCompare(b)).map(k => {
+      const dy = dayMap[k], dw = dawnMap[k];
+      const week = (dy && dy.week) || (dw && dw.week) || getWeekKeyFromDateStr(k) || 'w1';
+      const date = (dy && dy.date) || (dw && dw.date) || k.slice(3);
+      const dayVol = dy ? Math.round(dy.vol) : 0, dawnVol = dw ? Math.round(dw.vol) : 0;
+      const totVol = dayVol + dawnVol;
+      const totLh = Math.round((dy ? dy.lhCost : 0) + (dw ? dw.lhCost : 0));
+      const totLb = Math.round((dy ? dy.lbCost : 0) + (dw ? dw.lbCost : 0));
+      return {
+        week, dKey: k, date, dayVol, dawnVol,
+        dayLinehaul: dy ? dy.linehaul : null, dawnLinehaul: dw ? dw.linehaul : null,
+        dayLabor: dy ? dy.labor : null, dawnLabor: dw ? dw.labor : null,
+        vol: totVol, lhCost: totLh, lbCost: totLb,
+        linehaul: totVol > 0 && totLh > 0 ? Number((totLh / totVol).toFixed(1)) : null,
+        labor: totVol > 0 && totLb > 0 ? Number((totLb / totVol).toFixed(1)) : null
+      };
+    });
   }
 
   function applyShiftState(shift) {
-    const isAll = shift === 'all';
-    const isDawn = shift === 'dawn';
-
+    const isAll = shift === 'all', isDawn = shift === 'dawn';
     document.getElementById('mainHeader').className = isAll ? 'all-theme' : (isDawn ? 'dawn-theme' : '');
-    document.getElementById('mainTitle').textContent = isAll
-      ? 'HUB 운영 KPI 종합 대시보드 (전체)'
-      : (isDawn ? 'HUB 운영 KPI 종합 대시보드 (새벽)' : 'HUB 운영 KPI 종합 대시보드 (당일)');
-    document.getElementById('sheetLabel').textContent = isAll
-      ? '기준 시트: 당일 + 새벽 합산'
-      : (isDawn ? '기준 시트: KPI_test_chany 새벽' : '기준 시트: KPI_test_chany (당일)');
-
+    document.getElementById('mainTitle').textContent = isAll ? 'HUB 운영 KPI 종합 대시보드 (전체)' : (isDawn ? 'HUB 운영 KPI 종합 대시보드 (새벽)' : 'HUB 운영 KPI 종합 대시보드 (당일)');
+    document.getElementById('sheetLabel').textContent = isAll ? '기준 시트: 당일 + 새벽 합산' : (isDawn ? '기준 시트: KPI_test_chany 새벽' : '기준 시트: KPI_test_chany (당일)');
     document.getElementById('btnDay').classList.toggle('active', shift === 'day');
     document.getElementById('btnDawn').classList.toggle('active', shift === 'dawn');
     document.getElementById('btnAll').classList.toggle('active', shift === 'all');
-
     document.getElementById('allView').style.display = isAll ? 'flex' : 'none';
     document.getElementById('mainGrid').style.display = isAll ? 'none' : 'grid';
 
@@ -748,22 +341,12 @@
     }
   }
 
-  function switchShift(shift) {
-    currentShift = shift;
-    applyShiftState(shift);
-    switchPeriod(getSelectedWeek());
-  }
-
+  function switchShift(shift) { currentShift = shift; applyShiftState(shift); switchPeriod(getSelectedWeek()); }
   function switchAllSubTab(tab) {
     currentAllSubTab = tab;
-    document.getElementById('subtabAll').classList.toggle('active', tab === 'all');
-    document.getElementById('subtabLinehaul').classList.toggle('active', tab === 'linehaul');
-    document.getElementById('subtabLabor').classList.toggle('active', tab === 'labor');
-    document.getElementById('subtabVolume').classList.toggle('active', tab === 'volume');
-
+    ['all','linehaul','labor','volume'].forEach(t => document.getElementById('subtab' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', tab === t));
     const period = getSelectedWeek();
-    const filtered = period === 'monthly' ? allDailyData : allDailyData.filter(d => d.week === period);
-    renderAllHeroChart(filtered);
+    renderAllHeroChart(period === 'monthly' ? allDailyData : allDailyData.filter(d => d.week === period));
   }
 
   function parseNum(v) {
@@ -784,29 +367,22 @@
     return null;
   }
 
+  function normalizeDateKey(raw) {
+    const m = String(raw || '').match(/(\d{2,4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/);
+    return m ? `${m[1].slice(-2)}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : '';
+  }
+
   function getUnitPeriodAvg(unit, period, ym) {
     const ymEntries = Object.entries(unit.daily || {}).filter(([k, v]) => {
       const norm = normalizeDateKey(k);
       return norm && parseYmFromDKey(norm).ym === ym && !isNaN(v) && v > 0;
     });
-
     if (period === 'monthly') {
       const vals = ymEntries.map(([, v]) => v);
-      if (vals.length > 0) {
-        return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
-      }
-      return ym === '2026-12' ? unit.avg : null;
+      return vals.length > 0 ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : (ym === '2026-12' ? unit.avg : null);
     }
-
-    const weekVals = ymEntries
-      .filter(([k]) => getWeekKeyFromDateStr(normalizeDateKey(k)) === period)
-      .map(([, v]) => v);
+    const weekVals = ymEntries.filter(([k]) => getWeekKeyFromDateStr(normalizeDateKey(k)) === period).map(([, v]) => v);
     return weekVals.length === 0 ? null : Math.round(weekVals.reduce((a, b) => a + b, 0) / weekVals.length);
-  }
-
-  function normalizeDateKey(raw) {
-    const m = String(raw || '').match(/(\d{2,4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/);
-    return m ? `${m[1].slice(-2)}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : '';
   }
 
   function parseKpiSheetSummary(rows, subLabel, badgeLabel, fallbackMetrics) {
@@ -834,7 +410,7 @@
       else if (kpiName.includes('오분류')) res.misload = actualVal;
       else if (kpiName.includes('시간당 처리량')) res.upph = actualVal;
       else if (kpiName.includes('간선 건당단가')) res.linehaul = actualVal;
-      else if (kpiName.includes('도급 인건비')) res.labor = actualVal;
+      else if (kpiName.includes('도급 인건비') || kpiName.includes('건당도급비')) res.labor = actualVal;
       else if (kpiName.includes('총 간선비') || kpiName.includes('전체 간선비')) res.totalLinehaul = Math.round(actualVal);
       else if (kpiName.includes('총 도급비') || kpiName.includes('전체 도급비')) res.totalLabor = Math.round(actualVal);
       else if (kpiName.includes('인당 평균 도급비')) res.avgLabor = Math.round(actualVal);
@@ -868,6 +444,18 @@
     const lhKey = Object.keys(sheets).find(k => k.includes('간선') && !k.includes('유닛'));
 
     if (upphKey && Array.isArray(sheets[upphKey])) {
+      const upphRows = sheets[upphKey];
+      const hdrIdx = findHeaderRowIndex(upphRows);
+      const hdrRow = hdrIdx >= 0 ? upphRows[hdrIdx] : [];
+
+      const dateCol = findColumnIndexByKeywords(hdrRow, ['일자', '날짜', 'date']);
+      const dayCol = findColumnIndexByKeywords(hdrRow, ['요일']);
+      const volCol = findColumnIndexByKeywords(hdrRow, ['물량', '처리량', '총물량']);
+      const unitLaborCol = findColumnIndexByKeywords(hdrRow, ['건당도급비', '건당도급', '도급단가']);
+      const totalLaborCol = findColumnIndexByKeywords(hdrRow, ['총도급비', '도급비합계', '도급비', '인건비']);
+      const staffCol = findColumnIndexByKeywords(hdrRow, ['인원', '투입인원']);
+      const hoursCol = findColumnIndexByKeywords(hdrRow, ['공수', '근무시간', 'hours']);
+
       const lhMap = {}, depMap = {};
       if (lhKey && Array.isArray(sheets[lhKey])) {
         sheets[lhKey].forEach(r => {
@@ -884,30 +472,45 @@
       }
 
       const newDaily = [];
-      sheets[upphKey].forEach(r => {
-        const dKey = normalizeDateKey(r[0]);
-        const vol = parseNum(r[2]);
+      upphRows.forEach((r, idx) => {
+        if (idx === hdrIdx) return;
+        const dKey = normalizeDateKey(r[dateCol >= 0 ? dateCol : 0]);
+        const vol = parseNum(r[volCol >= 0 ? volCol : 2]);
         if (!dKey || isNaN(vol) || vol <= 0) return;
-        const yoil = String(r[1] || '').trim();
-        const staff = parseNum(r[24]) || 0, hours = parseNum(r[29]) || 0, laborCost = parseNum(r[31]) || 0;
-        const laborUnit = laborCost > 0 ? (laborCost / vol) : 0;
+
+        const yoil = String(r[dayCol >= 0 ? dayCol : 1] || '').trim();
+        const staff = parseNum(r[staffCol >= 0 ? staffCol : 24]) || 0;
+        const hours = parseNum(r[hoursCol >= 0 ? hoursCol : 29]) || 0;
+
+        // 추가된 '건당도급비' 열이 있으면 우선 사용하고, 없으면 도급비/물량 또는 기존 r[31] 사용
+        const explicitUnitLabor = unitLaborCol >= 0 ? parseNum(r[unitLaborCol]) : NaN;
+        const rawLaborCost = parseNum(r[totalLaborCol >= 0 ? totalLaborCol : 31]);
+
+        let laborUnit = 0;
+        let laborCost = 0;
+        if (!isNaN(explicitUnitLabor) && explicitUnitLabor > 0) {
+          laborUnit = explicitUnitLabor;
+          laborCost = !isNaN(rawLaborCost) && rawLaborCost > 0 ? rawLaborCost : Math.round(explicitUnitLabor * vol);
+        } else if (!isNaN(rawLaborCost) && rawLaborCost > 0) {
+          laborCost = rawLaborCost;
+          laborUnit = rawLaborCost / vol;
+        }
+
         const lhObj = lhMap[dKey] || { totalCost: 0, sheetUnit: 0 };
         const linehaulUnit = (lhObj.sheetUnit > 0 && lhObj.sheetUnit < 10000) ? lhObj.sheetUnit : (lhObj.totalCost > 0 ? (lhObj.totalCost / vol) : 0);
         const linehaulCost = lhObj.totalCost > 0 ? lhObj.totalCost : (linehaulUnit > 0 ? Math.round(linehaulUnit * vol) : 0);
         const depObj = depMap[dKey] || { totalCar: 0, onTimeCar: 0, onTimeRate: 0, errors: 0, damage: 0 };
         const wk = getWeekKeyFromDateStr(dKey) || 'w1';
+
         newDaily.push({
-          week: wk,
-          dKey,
-          date: `${dKey.slice(3)} (${yoil})`,
+          week: wk, dKey,
+          date: yoil ? `${dKey.slice(3)} (${yoil})` : dKey.slice(3),
           vol: Math.round(vol),
           lhCost: Math.round(linehaulCost),
           lbCost: Math.round(laborCost),
           linehaul: linehaulUnit > 0 ? Number(linehaulUnit.toFixed(1)) : null,
           labor: laborUnit > 0 ? Number(laborUnit.toFixed(1)) : null,
-          staff,
-          hours,
-          ...depObj
+          staff, hours, ...depObj
         });
       });
 
@@ -943,7 +546,6 @@
         }
         const nv = String(row[nameColIdx]||'').trim(), av = parseNum(row[avgColIdx]);
         const isUnitRow = nv.includes('유닛') || nv.includes('거점');
-
         if (!isUnitRow && nv.includes('서울')) curRegion = '서울';
         else if (!isUnitRow && nv.includes('경기')) curRegion = '경기';
         else if (!isUnitRow && nv.includes('인천')) curRegion = '인천';
@@ -983,7 +585,7 @@
       statusEl.textContent = `● ${dayOk ? '당일' : '새벽'} 연동됨 (${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})})`;
     } else {
       statusEl.className = 'sync-badge err';
-      statusEl.textContent = '● 시트 연결 대기 (배포 권한 확인 필요)';
+      statusEl.textContent = '● 시트 연결 대기 (배포 권한·시트명 확인 필요)';
     }
   }
 
@@ -1010,7 +612,6 @@
           rows: []
         };
       }
-
       const totVol = targetRows.reduce((s, x) => s + x.vol, 0);
       const totDayVol = targetRows.reduce((s, x) => s + x.dayVol, 0);
       const totDawnVol = targetRows.reduce((s, x) => s + x.dawnVol, 0);
@@ -1088,35 +689,17 @@
     return `rgb(${Math.round(stops[i][0]+(stops[i+1][0]-stops[i][0])*t)},${Math.round(stops[i][1]+(stops[i+1][1]-stops[i][1])*t)},${Math.round(stops[i][2]+(stops[i+1][2]-stops[i][2])*t)})`;
   }
 
-  let dailyChartInstance = null, unitChartInstance = null;
-  let allHeroChartInstance = null, allDayChartInstance = null, allDawnChartInstance = null;
-
-  function destroyChart(inst) {
-    if (inst) inst.destroy();
-    return null;
-  }
+  let dailyChartInstance = null, unitChartInstance = null, allHeroChartInstance = null, allDayChartInstance = null, allDawnChartInstance = null;
+  function destroyChart(inst) { if (inst) inst.destroy(); return null; }
 
   function makeCostLineDataset(label, dataArr, color, bgBadgeColor, textColor, offsetY = 4) {
     return {
-      label,
-      data: dataArr,
-      type: 'line',
-      borderColor: color,
-      backgroundColor: color,
-      pointRadius: 4,
-      tension: 0.35,
-      yAxisID: 'yCost',
-      order: 1,
+      label, data: dataArr, type: 'line', borderColor: color, backgroundColor: color,
+      pointRadius: 4, tension: 0.35, yAxisID: 'yCost', order: 1,
       datalabels: {
         display: (ctx) => ctx.dataset.data[ctx.dataIndex] !== null && ctx.dataset.data[ctx.dataIndex] !== undefined,
-        align: 'top',
-        anchor: 'end',
-        offset: offsetY,
-        color: textColor,
-        backgroundColor: bgBadgeColor,
-        borderRadius: 4,
-        padding: { top:2, bottom:2, left:4, right:4 },
-        font: { weight:'bold', size:11 },
+        align: 'top', anchor: 'end', offset: offsetY, color: textColor, backgroundColor: bgBadgeColor,
+        borderRadius: 4, padding: { top:2, bottom:2, left:4, right:4 }, font: { weight:'bold', size:11 },
         formatter: (v) => (v !== null && v !== undefined) ? '₩' + Number(v).toFixed(1) : ''
       }
     };
@@ -1124,42 +707,18 @@
 
   function makeVolBarDataset(label, dataArr, bgColor, borderColor, order = 2, showLabels = false) {
     return {
-      label,
-      data: dataArr,
-      type: 'bar',
-      backgroundColor: bgColor,
-      borderColor,
-      borderWidth: 1,
-      borderRadius: 5,
-      yAxisID: 'yVol',
-      order,
+      label, data: dataArr, type: 'bar', backgroundColor: bgColor, borderColor, borderWidth: 1, borderRadius: 5, yAxisID: 'yVol', order,
       datalabels: {
-        display: showLabels,
-        align: 'top',
-        anchor: 'end',
-        offset: 2,
-        color: '#1e3a5f',
-        font: { weight:'bold', size:10 },
+        display: showLabels, align: 'top', anchor: 'end', offset: 2, color: '#1e3a5f', font: { weight:'bold', size:10 },
         formatter: (v) => v ? Number(v).toLocaleString() : ''
       }
     };
   }
 
   function buildCostAndVolChart(canvasId, rows, opts = {}) {
-    const {
-      volLabel = '전체 물동량 (건)',
-      volBg = PALETTE.volSumBg,
-      volBorder = PALETTE.volSumBorder,
-      lhLabel = '건당 간선비 (원/건)',
-      lbLabel = '건당 도급비 (원/건)',
-      targetCfg = null
-    } = opts;
-
+    const { volLabel = '전체 물동량 (건)', volBg = PALETTE.volSumBg, volBorder = PALETTE.volSumBorder, lhLabel = '건당 간선비 (원/건)', lbLabel = '건당 도급비 (원/건)', targetCfg = null } = opts;
     const maxDataCost = Math.max(...rows.map(d => Math.max(d.linehaul || 0, d.labor || 0)), 0);
-    const maxCost = targetCfg
-      ? Math.max(680, maxDataCost + 150, (targetCfg.linehaul || 0) + 120, (targetCfg.labor || 0) + 120)
-      : Math.max(680, maxDataCost + 150);
-
+    const maxCost = targetCfg ? Math.max(680, maxDataCost + 150, (targetCfg.linehaul || 0) + 120, (targetCfg.labor || 0) + 120) : Math.max(680, maxDataCost + 150);
     const chart = new Chart(document.getElementById(canvasId), {
       type: 'bar',
       data: {
@@ -1171,9 +730,7 @@
         ]
       },
       options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        layout: { padding: { top: 20 } },
+        responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } },
         scales: {
           yVol: { type: 'linear', position: 'left', title: { display: true, text: '물량(건)' } },
           yCost: { type: 'linear', position: 'right', suggestedMax: maxCost, grid: { drawOnChartArea: false }, title: { display: true, text: '단가(원/건)' } }
@@ -1186,183 +743,83 @@
 
   function renderAllHeroChart(combinedDaily) {
     allHeroChartInstance = destroyChart(allHeroChartInstance);
-    const tab = currentAllSubTab;
-
-    const titleEl = document.getElementById('allHeroTitle');
-    const descEl = document.getElementById('allHeroDesc');
-
-    let datasets = [];
-    let useCostAxis = true;
-    let useVolAxis = true;
-
+    const tab = currentAllSubTab, titleEl = document.getElementById('allHeroTitle'), descEl = document.getElementById('allHeroDesc');
+    let datasets = [], useCostAxis = true, useVolAxis = true;
     if (tab === 'linehaul') {
       titleEl.textContent = '일별 전체 비교 — 건당간선비 (당일 · 새벽)';
       descEl.textContent = '당일 건당간선비(빨간선) · 새벽 건당간선비(노란선) · 당일 물량 · 새벽 물량(연블루 막대)';
-      datasets = [
-        makeCostLineDataset('당일 건당간선비 (원/건)', combinedDaily.map(d => d.dayLinehaul), PALETTE.redLine, 'rgba(255,255,255,0.96)', PALETTE.redBadge, 5),
-        makeCostLineDataset('새벽 건당간선비 (원/건)', combinedDaily.map(d => d.dawnLinehaul), PALETTE.yellowLine, 'rgba(255,255,255,0.96)', PALETTE.yellowBadge, 5),
-        makeVolBarDataset('당일 물량 (건)', combinedDaily.map(d => d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, 2, false),
-        makeVolBarDataset('새벽 물량 (건)', combinedDaily.map(d => d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, 2, false)
-      ];
+      datasets = [makeCostLineDataset('당일 건당간선비 (원/건)', combinedDaily.map(d => d.dayLinehaul), PALETTE.redLine, 'rgba(255,255,255,0.96)', PALETTE.redBadge, 5), makeCostLineDataset('새벽 건당간선비 (원/건)', combinedDaily.map(d => d.dawnLinehaul), PALETTE.yellowLine, 'rgba(255,255,255,0.96)', PALETTE.yellowBadge, 5), makeVolBarDataset('당일 물량 (건)', combinedDaily.map(d => d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, 2, false), makeVolBarDataset('새벽 물량 (건)', combinedDaily.map(d => d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, 2, false)];
     } else if (tab === 'labor') {
       titleEl.textContent = '일별 전체 비교 — 건당도급비 (당일 · 새벽)';
       descEl.textContent = '당일 건당도급비(빨간선) · 새벽 건당도급비(노란선) · 당일 물량 · 새벽 물량(연블루 막대)';
-      datasets = [
-        makeCostLineDataset('당일 건당도급비 (원/건)', combinedDaily.map(d => d.dayLabor), PALETTE.redLine, 'rgba(255,255,255,0.96)', PALETTE.redBadge, 5),
-        makeCostLineDataset('새벽 건당도급비 (원/건)', combinedDaily.map(d => d.dawnLabor), PALETTE.yellowLine, 'rgba(255,255,255,0.96)', PALETTE.yellowBadge, 5),
-        makeVolBarDataset('당일 물량 (건)', combinedDaily.map(d => d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, 2, false),
-        makeVolBarDataset('새벽 물량 (건)', combinedDaily.map(d => d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, 2, false)
-      ];
+      datasets = [makeCostLineDataset('당일 건당도급비 (원/건)', combinedDaily.map(d => d.dayLabor), PALETTE.redLine, 'rgba(255,255,255,0.96)', PALETTE.redBadge, 5), makeCostLineDataset('새벽 건당도급비 (원/건)', combinedDaily.map(d => d.dawnLabor), PALETTE.yellowLine, 'rgba(255,255,255,0.96)', PALETTE.yellowBadge, 5), makeVolBarDataset('당일 물량 (건)', combinedDaily.map(d => d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, 2, false), makeVolBarDataset('새벽 물량 (건)', combinedDaily.map(d => d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, 2, false)];
     } else if (tab === 'volume') {
       titleEl.textContent = '일별 전체 비교 — 물량 (당일 · 새벽 · 합산)';
       descEl.textContent = '당일 물량 · 새벽 물량 · 합산 물량 (연블루 통일)';
       useCostAxis = false;
-      datasets = [
-        makeVolBarDataset('당일 물량 (건)', combinedDaily.map(d => d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, 1, true),
-        makeVolBarDataset('새벽 물량 (건)', combinedDaily.map(d => d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, 1, true),
-        makeVolBarDataset('합산 물량 (당일+새벽)', combinedDaily.map(d => d.vol), PALETTE.volSumBg, PALETTE.volSumBorder, 2, true)
-      ];
+      datasets = [makeVolBarDataset('당일 물량 (건)', combinedDaily.map(d => d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, 1, true), makeVolBarDataset('새벽 물량 (건)', combinedDaily.map(d => d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, 1, true), makeVolBarDataset('합산 물량 (당일+새벽)', combinedDaily.map(d => d.vol), PALETTE.volSumBg, PALETTE.volSumBorder, 2, true)];
     } else {
       titleEl.textContent = '일별 전체 비교 — 통합 (전체물량 · 건당간선비 · 건당도급비)';
       descEl.textContent = '당일+새벽 합산 물량(연블루 막대) · 통합 건당간선비(빨간선) · 통합 건당도급비(노란선)';
-      datasets = [
-        makeCostLineDataset('통합 건당 간선비 (원/건)', combinedDaily.map(d => d.linehaul), PALETTE.redLine, 'rgba(255,255,255,0.96)', PALETTE.redBadge, 4),
-        makeCostLineDataset('통합 건당 도급비 (원/건)', combinedDaily.map(d => d.labor), PALETTE.yellowLine, 'rgba(255,255,255,0.96)', PALETTE.yellowBadge, 4),
-        makeVolBarDataset('전체 물동량 (합산 건)', combinedDaily.map(d => d.vol), PALETTE.volSumBg, PALETTE.volSumBorder, 2, false)
-      ];
+      datasets = [makeCostLineDataset('통합 건당 간선비 (원/건)', combinedDaily.map(d => d.linehaul), PALETTE.redLine, 'rgba(255,255,255,0.96)', PALETTE.redBadge, 4), makeCostLineDataset('통합 건당 도급비 (원/건)', combinedDaily.map(d => d.labor), PALETTE.yellowLine, 'rgba(255,255,255,0.96)', PALETTE.yellowBadge, 4), makeVolBarDataset('전체 물동량 (합산 건)', combinedDaily.map(d => d.vol), PALETTE.volSumBg, PALETTE.volSumBorder, 2, false)];
     }
-
-    const costVals = combinedDaily.flatMap(d => {
-      if (tab === 'linehaul') return [d.dayLinehaul || 0, d.dawnLinehaul || 0];
-      if (tab === 'labor') return [d.dayLabor || 0, d.dawnLabor || 0];
-      return [d.linehaul || 0, d.labor || 0];
-    });
+    const costVals = combinedDaily.flatMap(d => tab === 'linehaul' ? [d.dayLinehaul || 0, d.dawnLinehaul || 0] : (tab === 'labor' ? [d.dayLabor || 0, d.dawnLabor || 0] : [d.linehaul || 0, d.labor || 0]));
     const maxCost = Math.max(700, ...costVals) + 140;
-
     const scales = {};
-    if (useVolAxis) {
-      scales.yVol = { type: 'linear', position: 'left', beginAtZero: true, title: { display: true, text: '물량(건)' } };
-    }
-    if (useCostAxis) {
-      scales.yCost = {
-        type: 'linear',
-        position: useVolAxis ? 'right' : 'left',
-        beginAtZero: true,
-        suggestedMax: maxCost,
-        grid: { drawOnChartArea: !useVolAxis },
-        title: { display: true, text: '단가(원/건)' }
-      };
-    }
-
+    if (useVolAxis) scales.yVol = { type: 'linear', position: 'left', beginAtZero: true, title: { display: true, text: '물량(건)' } };
+    if (useCostAxis) scales.yCost = { type: 'linear', position: useVolAxis ? 'right' : 'left', beginAtZero: true, suggestedMax: maxCost, grid: { drawOnChartArea: !useVolAxis }, title: { display: true, text: '단가(원/건)' } };
     allHeroChartInstance = new Chart(document.getElementById('allHeroChart'), {
-      type: 'bar',
-      data: {
-        labels: combinedDaily.map(d => d.date),
-        datasets
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        layout: { padding: { top: tab === 'volume' ? 28 : 22 } },
-        scales
-      }
+      type: 'bar', data: { labels: combinedDaily.map(d => d.date), datasets },
+      options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: tab === 'volume' ? 28 : 22 } }, scales }
     });
   }
 
   function renderAllShiftSections(period) {
     const ym = getSelectedYearMonth();
-    const combinedDaily = period === 'monthly' ? allDailyData : allDailyData.filter(d => d.week === period);
-    renderAllHeroChart(combinedDaily);
-
+    renderAllHeroChart(period === 'monthly' ? allDailyData : allDailyData.filter(d => d.week === period));
     const dayYmRows = (shiftCache.day.dailyData || []).filter(d => parseYmFromDKey(d.dKey).ym === ym);
     const dawnYmRows = (shiftCache.dawn.dailyData || []).filter(d => parseYmFromDKey(d.dKey).ym === ym);
-
     const dayRows = period === 'monthly' ? dayYmRows : dayYmRows.filter(d => d.week === period);
     const dawnRows = period === 'monthly' ? dawnYmRows : dawnYmRows.filter(d => d.week === period);
+    const dayM = getShiftPeriodMetrics('day', ym, period), dawnM = getShiftPeriodMetrics('dawn', ym, period);
 
-    const dayM = getShiftPeriodMetrics('day', ym, period);
-    const dawnM = getShiftPeriodMetrics('dawn', ym, period);
-
-    document.getElementById('allDayMeta').textContent = dayM
-      ? `물량 ${dayM.vol.toLocaleString()}건 · 간선 ₩${dayM.linehaul.toFixed(1)} · 도급 ₩${dayM.labor.toFixed(1)}`
-      : '해당 기간 데이터 없음';
-    document.getElementById('allDawnMeta').textContent = dawnM
-      ? `물량 ${dawnM.vol.toLocaleString()}건 · 간선 ₩${dawnM.linehaul.toFixed(1)} · 도급 ₩${dawnM.labor.toFixed(1)}`
-      : '해당 기간 데이터 없음';
+    document.getElementById('allDayMeta').textContent = dayM ? `물량 ${dayM.vol.toLocaleString()}건 · 간선 ₩${dayM.linehaul.toFixed(1)} · 도급 ₩${dayM.labor.toFixed(1)}` : '해당 기간 데이터 없음';
+    document.getElementById('allDawnMeta').textContent = dawnM ? `물량 ${dawnM.vol.toLocaleString()}건 · 간선 ₩${dawnM.linehaul.toFixed(1)} · 도급 ₩${dawnM.labor.toFixed(1)}` : '해당 기간 데이터 없음';
 
     allDayChartInstance = destroyChart(allDayChartInstance);
     allDawnChartInstance = destroyChart(allDawnChartInstance);
+    allDayChartInstance = buildCostAndVolChart('allDayChart', dayRows, { volLabel: '당일 물동량 (건)', volBg: PALETTE.volDayBg, volBorder: PALETTE.volDayBorder, lhLabel: `당일 건당 간선비 (목표 ₩${shiftCache.day.targets.linehaul.toLocaleString()})`, lbLabel: `당일 건당 도급비 (목표 ₩${shiftCache.day.targets.labor.toLocaleString()})`, targetCfg: shiftCache.day.targets });
+    allDawnChartInstance = buildCostAndVolChart('allDawnChart', dawnRows, { volLabel: '새벽 물동량 (건)', volBg: PALETTE.volDawnBg, volBorder: PALETTE.volDawnBorder, lhLabel: `새벽 건당 간선비 (목표 ₩${shiftCache.dawn.targets.linehaul.toLocaleString()})`, lbLabel: `새벽 건당 도급비 (목표 ₩${shiftCache.dawn.targets.labor.toLocaleString()})`, targetCfg: shiftCache.dawn.targets });
 
-    allDayChartInstance = buildCostAndVolChart('allDayChart', dayRows, {
-      volLabel: '당일 물동량 (건)',
-      volBg: PALETTE.volDayBg,
-      volBorder: PALETTE.volDayBorder,
-      lhLabel: `당일 건당 간선비 (목표 ₩${shiftCache.day.targets.linehaul.toLocaleString()})`,
-      lbLabel: `당일 건당 도급비 (목표 ₩${shiftCache.day.targets.labor.toLocaleString()})`,
-      targetCfg: shiftCache.day.targets
-    });
-
-    allDawnChartInstance = buildCostAndVolChart('allDawnChart', dawnRows, {
-      volLabel: '새벽 물동량 (건)',
-      volBg: PALETTE.volDawnBg,
-      volBorder: PALETTE.volDawnBorder,
-      lhLabel: `새벽 건당 간선비 (목표 ₩${shiftCache.dawn.targets.linehaul.toLocaleString()})`,
-      lbLabel: `새벽 건당 도급비 (목표 ₩${shiftCache.dawn.targets.labor.toLocaleString()})`,
-      targetCfg: shiftCache.dawn.targets
-    });
-
-    document.getElementById('allDayTableBody').innerHTML = dayRows.length
-      ? dayRows.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('')
-      : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:20px;">집계된 당일 데이터가 없습니다.</td></tr>`;
-
-    document.getElementById('allDawnTableBody').innerHTML = dawnRows.length
-      ? dawnRows.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('')
-      : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:20px;">집계된 새벽 데이터가 없습니다.</td></tr>`;
+    document.getElementById('allDayTableBody').innerHTML = dayRows.length ? dayRows.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('') : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:20px;">집계된 당일 데이터가 없습니다.</td></tr>`;
+    document.getElementById('allDawnTableBody').innerHTML = dawnRows.length ? dawnRows.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('') : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:20px;">집계된 새벽 데이터가 없습니다.</td></tr>`;
   }
 
   function renderDailyChart(filteredDaily) {
     dailyChartInstance = destroyChart(dailyChartInstance);
-    dailyChartInstance = buildCostAndVolChart('dailyChart', filteredDaily, {
-      volLabel: '전체 물동량 (건)',
-      volBg: PALETTE.volSumBg,
-      volBorder: PALETTE.volSumBorder,
-      lhLabel: `건당 간선비 (목표 ₩${liveTargets.linehaul.toLocaleString()})`,
-      lbLabel: `건당 도급비 (목표 ₩${liveTargets.labor.toLocaleString()})`,
-      targetCfg: liveTargets
-    });
+    dailyChartInstance = buildCostAndVolChart('dailyChart', filteredDaily, { volLabel: '전체 물동량 (건)', volBg: PALETTE.volSumBg, volBorder: PALETTE.volSumBorder, lhLabel: `건당 간선비 (목표 ₩${liveTargets.linehaul.toLocaleString()})`, lbLabel: `건당 도급비 (목표 ₩${liveTargets.labor.toLocaleString()})`, targetCfg: liveTargets });
   }
 
   function switchPeriod(period) {
     applyShiftState(currentShift);
     const data = buildPeriodView(period);
     document.getElementById('kpiCards').innerHTML = data.cards.map(c => `<div class="kpi-card"><div class="kpi-top"><span class="kpi-title">${c.title}</span><span class="badge ${c.status}">${c.badge}</span></div><div class="kpi-body"><div class="kpi-val">${c.val}</div><div class="kpi-sub">${c.sub}</div></div></div>`).join('');
-
-    if (currentShift === 'all') {
-      renderAllShiftSections(period);
-      return;
-    }
+    if (currentShift === 'all') { renderAllShiftSections(period); return; }
 
     document.getElementById('kpiTableBody').innerHTML = data.rows.map(r => `<tr><td style="text-align:left;">${r.cat}</td><td style="text-align:left;"><strong>${r.name}</strong></td><td style="text-align:right;">${r.target}</td><td style="text-align:right;"><b>${r.actual}</b></td><td style="text-align:center;">${r.pass===null?'<span class="badge neutral">참고용</span>':(r.pass?'<span class="badge ok">달성</span>':'<span class="badge miss">미달</span>')}</td></tr>`).join('');
     const filteredDaily = period === 'monthly' ? allDailyData : allDailyData.filter(d => d.week === period);
     renderDailyChart(filteredDaily);
-    document.getElementById('dailyTableBody').innerHTML = filteredDaily.length
-      ? filteredDaily.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('')
-      : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:24px;">집계된 일별 데이터가 없습니다.</td></tr>`;
+    document.getElementById('dailyTableBody').innerHTML = filteredDaily.length ? filteredDaily.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('') : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:24px;">집계된 일별 데이터가 없습니다.</td></tr>`;
     updateUnitSection();
   }
 
   function updateUnitSection() {
-    const period = getSelectedWeek();
-    const ym = getSelectedYearMonth();
+    const period = getSelectedWeek(), ym = getSelectedYearMonth();
     const weekNames = { monthly:'월간 누적', w1:'1주차', w2:'2주차', w3:'3주차', w4:'4주차', w5:'5주차' };
     const labelText = `${ym.slice(0, 4)}년 ${Number(ym.slice(5, 7))}월 ${weekNames[period] || period}`;
     document.getElementById('unitChartDesc').textContent = `07_유닛별간선비 시트 기준 · ${labelText} 평균 단가`;
     const region = document.getElementById('regionFilter').value, keyword = document.getElementById('unitSearch').value.trim();
-    const validItems = unitData
-      .filter(u => (region === 'ALL' || u.region === region) && u.name.includes(keyword))
-      .map(u => ({ ...u, periodAvg: getUnitPeriodAvg(u, period, ym) }))
-      .filter(u => u.periodAvg !== null && u.periodAvg > 0)
-      .sort((a, b) => b.periodAvg - a.periodAvg);
+    const validItems = unitData.filter(u => (region === 'ALL' || u.region === region) && u.name.includes(keyword)).map(u => ({ ...u, periodAvg: getUnitPeriodAvg(u, period, ym) })).filter(u => u.periodAvg !== null && u.periodAvg > 0).sort((a, b) => b.periodAvg - a.periodAvg);
     if (!validItems.length) {
       document.getElementById('unitTableBody').innerHTML = `<tr><td colspan="3" style="text-align:center;color:#64748b;padding:24px;">해당 기간에 집계된 유닛 단가 데이터가 없습니다.</td></tr>`;
       unitChartInstance = destroyChart(unitChartInstance);
@@ -1386,5 +843,3 @@
   switchPeriod('monthly');
   syncAllSheets();
 </script>
-</body>
-</html>
