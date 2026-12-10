@@ -290,6 +290,14 @@
     dawn: 'https://script.google.com/macros/s/AKfycbyD96pCicDoeXCykKfNdNr1PvvR2rGAzL3Y6a9Zj-D1Cr6h6DJDswkgV6lcn01SmK7J/exec'
   };
 
+  // 시트별 02_UPPH 도급 Cost 컬럼 고정 매핑 (이미지 기준)
+  // 당일(day): A=0(Date), B=1(요일), C=2(Total Unit), AE=30(총공수), AF=31(UPPH), AG=32(총도급Cost), AH=33(Unit당도급비), AI=34(인당평균도급비)
+  // 새벽(dawn): A=0(Date), B=1(요일), C=2(Total Unit), AD=29(총공수), AE=30(UPPH), AF=31(총도급Cost), AG=32(Unit당도급비), AH=33(인당평균도급비)
+  const SHIFT_COLS = {
+    day:  { hours: 30, upph: 31, lbCost: 32, lbUnit: 33, avgLb: 34 },
+    dawn: { hours: 29, upph: 30, lbCost: 31, lbUnit: 32, avgLb: 33 }
+  };
+
   const PALETTE = {
     red: '#e11d48', redText: '#be123c',
     yellow: '#f59e0b', yellowText: '#b45309',
@@ -305,30 +313,30 @@
     day: {
       targets: { ontime:98.0, misload:0.01, upph:150.0, linehaul:400, labor:150 },
       dailyData: [
-        { week:'w1', dKey:'26-12-01', date:'12-01 (화)', vol:33155, linehaul:392.4, labor:121.9, lhCost:13009200, lbCost:4041595, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-02', date:'12-02 (수)', vol:34037, linehaul:389.7, labor:123.3, lhCost:13264200, lbCost:4196762, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-03', date:'12-03 (목)', vol:43537, linehaul:332.0, labor:144.6, lhCost:14454300, lbCost:6295450, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-04', date:'12-04 (금)', vol:23387, linehaul:527.4, labor:86.0, lhCost:12334300, lbCost:2011282, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-05', date:'12-05 (토)', vol:16664, linehaul:598.2, labor:77.9, lhCost:9968400, lbCost:1298126, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-06', date:'12-06 (일)', vol:22849, linehaul:428.7, labor:99.3, lhCost:9795400, lbCost:2268906, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w2', dKey:'26-12-07', date:'12-07 (월)', vol:23716, linehaul:518.2, labor:88.5, lhCost:12290000, lbCost:2098866, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w2', dKey:'26-12-08', date:'12-08 (화)', vol:20539, linehaul:592.7, labor:78.4, lhCost:12173465, lbCost:1610258, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w2', dKey:'26-12-09', date:'12-09 (수)', vol:22037, linehaul:557.8, labor:94.4, lhCost:12292239, lbCost:2080293, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 }
+        { week:'w1', dKey:'26-12-01', date:'12-01 (화)', vol:33155, linehaul:392.4, labor:163.2, lhCost:13009200, lbCost:5412000, avgLb:102113, hours:272, upphVal:121.9, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-02', date:'12-02 (수)', vol:34037, linehaul:389.7, labor:161.3, lhCost:13264200, lbCost:5489000, avgLb:101648, hours:276, upphVal:123.3, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-03', date:'12-03 (목)', vol:43537, linehaul:332.0, labor:137.4, lhCost:14454300, lbCost:5983900, avgLb:106855, hours:276, upphVal:144.6, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-04', date:'12-04 (금)', vol:23387, linehaul:527.4, labor:231.2, lhCost:12334300, lbCost:5406000, avgLb:102000, hours:272, upphVal:86.0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-05', date:'12-05 (토)', vol:16664, linehaul:598.2, labor:255.5, lhCost:9968400, lbCost:4258000, avgLb:101381, hours:214, upphVal:77.9, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-06', date:'12-06 (일)', vol:22849, linehaul:428.7, labor:200.2, lhCost:9795400, lbCost:4575000, avgLb:101667, hours:230, upphVal:99.3, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-07', date:'12-07 (월)', vol:23716, linehaul:518.2, labor:225.0, lhCost:12290000, lbCost:5335000, avgLb:102596, hours:268, upphVal:88.5, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-08', date:'12-08 (화)', vol:20539, linehaul:592.7, labor:253.6, lhCost:12173465, lbCost:5209000, avgLb:102137, hours:262, upphVal:78.4, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-09', date:'12-09 (수)', vol:22037, linehaul:557.8, labor:210.5, lhCost:12292239, lbCost:4638050, avgLb:90942, hours:233.5, upphVal:94.4, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 }
       ],
       units: []
     },
     dawn: {
       targets: { ontime:98.0, misload:0.01, upph:150.0, linehaul:800, labor:200 },
       dailyData: [
-        { week:'w1', dKey:'26-12-01', date:'12-01 (화)', vol:8889, linehaul:895.2, labor:73.5, lhCost:7957550, lbCost:653342, hours:0, upphVal:73.5, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-02', date:'12-02 (수)', vol:8374, linehaul:959.8, labor:69.5, lhCost:8037550, lbCost:581993, hours:0, upphVal:69.5, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-03', date:'12-03 (목)', vol:7156, linehaul:1111.9, labor:60.4, lhCost:7956550, lbCost:432222, hours:0, upphVal:60.4, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-04', date:'12-04 (금)', vol:7465, linehaul:1065.8, labor:63.3, lhCost:7956550, lbCost:472535, hours:0, upphVal:63.3, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-05', date:'12-05 (토)', vol:6638, linehaul:1173.5, labor:61.7, lhCost:7789800, lbCost:409565, hours:0, upphVal:61.7, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-06', date:'12-06 (일)', vol:8219, linehaul:968.1, labor:76.1, lhCost:7956550, lbCost:625466, hours:0, upphVal:76.1, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w2', dKey:'26-12-07', date:'12-07 (월)', vol:8435, linehaul:944.8, labor:76.3, lhCost:7969200, lbCost:643591, hours:0, upphVal:76.3, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w2', dKey:'26-12-08', date:'12-08 (화)', vol:7670, linehaul:1002.4, labor:72.0, lhCost:7688700, lbCost:552240, hours:0, upphVal:72.0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w2', dKey:'26-12-09', date:'12-09 (수)', vol:7736, linehaul:993.9, labor:null, lhCost:7688810, lbCost:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 }
+        { week:'w1', dKey:'26-12-01', date:'12-01 (화)', vol:8889, linehaul:895.2, labor:413.0, lhCost:7957550, lbCost:3670500, avgLb:107956, hours:121.0, upphVal:73.5, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-02', date:'12-02 (수)', vol:8374, linehaul:959.8, labor:436.0, lhCost:8037550, lbCost:3651500, avgLb:107397, hours:120.5, upphVal:69.5, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-03', date:'12-03 (목)', vol:7156, linehaul:1111.9, labor:503.0, lhCost:7956550, lbCost:3596500, avgLb:108985, hours:118.5, upphVal:60.4, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-04', date:'12-04 (금)', vol:7465, linehaul:1065.8, labor:479.0, lhCost:7956550, lbCost:3577500, avgLb:108409, hours:118.0, upphVal:63.3, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-05', date:'12-05 (토)', vol:6638, linehaul:1173.5, labor:491.0, lhCost:7789800, lbCost:3262500, avgLb:108750, hours:107.5, upphVal:61.7, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-06', date:'12-06 (일)', vol:8219, linehaul:968.1, labor:399.0, lhCost:7956550, lbCost:3281500, avgLb:109383, hours:108.0, upphVal:76.1, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-07', date:'12-07 (월)', vol:8435, linehaul:944.8, labor:398.0, lhCost:7969200, lbCost:3355500, avgLb:108242, hours:110.5, upphVal:76.3, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-08', date:'12-08 (화)', vol:7670, linehaul:1002.4, labor:421.0, lhCost:7688700, lbCost:3231500, avgLb:107717, hours:106.5, upphVal:72.0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-09', date:'12-09 (수)', vol:7736, linehaul:993.9, labor:null, lhCost:7688810, lbCost:0, avgLb:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 }
       ],
       units: []
     }
@@ -357,7 +365,6 @@
     const n = Number(String(v).replace(/[^0-9.-]/g, ''));
     return Number.isFinite(n) ? n : NaN;
   };
-  const clean = s => String(s || '').replace(/\s+/g, '').toLowerCase();
 
   function normDate(raw) {
     if (!raw) return '';
@@ -386,61 +393,12 @@
     return m ? `20${m[1]}-${m[2]}` : '2026-12';
   }
 
-  function sanitizeLaborUnit(val) {
-    if (val === null || val === undefined || isNaN(val) || val <= 0 || val > 1000) return null;
-    return Number(val.toFixed(1));
-  }
-
-  function findCol(hdr, kws, excl = []) {
-    if (!Array.isArray(hdr)) return -1;
-    for (let i = 0; i < hdr.length; i++) {
-      const c = clean(hdr[i]);
-      if (!c || excl.some(e => c.includes(clean(e)))) continue;
-      if (kws.some(k => c.includes(clean(k)))) return i;
-    }
-    return -1;
-  }
-
-  // 당일 / 새벽 각각 다른 도급비 컬럼 구조를 읽음
-  function extractLaborForShift(shiftKey, r, vol, cols, linehaulUnit) {
-    const { laborUnitCol, laborCostCol, fallbackCol } = cols;
-    const rawUnit = laborUnitCol >= 0 ? num(r[laborUnitCol]) : NaN;
-    const rawCost = laborCostCol >= 0 ? num(r[laborCostCol]) : NaN;
-
-    if (shiftKey === 'day') {
-      if (!isNaN(rawUnit) && rawUnit > 0 && rawUnit < 1000) {
-        return { labor: sanitizeLaborUnit(rawUnit), lbCost: (!isNaN(rawCost) && rawCost >= 10000) ? Math.round(rawCost) : Math.round(rawUnit * vol) };
-      }
-      if (!isNaN(rawCost) && rawCost >= 10000) {
-        return { labor: sanitizeLaborUnit(rawCost / vol), lbCost: Math.round(rawCost) };
-      }
-    } else {
-      // 새벽 시트: 도급비 총액 또는 건당 단가 열이 다를 수 있으므로 별도 판별
-      if (!isNaN(rawCost) && rawCost >= 10000) {
-        return { labor: sanitizeLaborUnit(rawCost / vol), lbCost: Math.round(rawCost) };
-      }
-      if (!isNaN(rawUnit) && rawUnit > 0 && rawUnit < 1000) {
-        return { labor: sanitizeLaborUnit(rawUnit), lbCost: Math.round(rawUnit * vol) };
-      }
-      if (fallbackCol >= 0) {
-        const fv = num(r[fallbackCol]);
-        if (!isNaN(fv) && fv > 0) {
-          if (fv >= 10000) return { labor: sanitizeLaborUnit(fv / vol), lbCost: Math.round(fv) };
-          if (fv < 1000 && (!linehaulUnit || Math.abs(fv - linehaulUnit) > 0.2)) {
-            return { labor: sanitizeLaborUnit(fv), lbCost: Math.round(fv * vol) };
-          }
-        }
-      }
-    }
-
-    return { labor: null, lbCost: 0 };
-  }
-
   async function fetchShift(shiftKey) {
     const res = await fetch(API_URLS[shiftKey], { redirect: 'follow' });
     const json = await res.json();
     const sheets = json.sheets || json;
     const cache = shiftCache[shiftKey];
+    const colMap = SHIFT_COLS[shiftKey];
 
     Object.values(sheets).forEach(rows => {
       if (!Array.isArray(rows)) return;
@@ -457,7 +415,7 @@
       });
     });
 
-    const upphKey = Object.keys(sheets).find(k => k.toUpperCase().includes('UPPH') && !k.includes('시간대'));
+    const upphKey = Object.keys(sheets).find(k => k.includes('02_') || (k.toUpperCase().includes('UPPH') && !k.includes('시간대')));
     const depKey = Object.keys(sheets).find(k => k.includes('출차'));
     const lhKey = Object.keys(sheets).find(k => k.includes('간선') && !k.includes('유닛'));
 
@@ -488,47 +446,41 @@
 
     if (upphKey && Array.isArray(sheets[upphKey])) {
       const rows = sheets[upphKey];
-      const hdrIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => ['date','일자','날짜'].some(w => clean(c).includes(w))) && r.some(c => ['totalunit','물량','upph','도급','단가','비'].some(w => clean(c).includes(w))));
-      const hdr = hdrIdx >= 0 ? rows[hdrIdx] : [];
-
-      const dateCol = findCol(hdr, ['date','일자','날짜']);
-      const dayCol = findCol(hdr, ['요일']);
-      const volCol = findCol(hdr, ['totalunit','물량','처리량'], ['시간당','upph']);
-      const hoursCol = findCol(hdr, ['총공수','공수','근무시간','hours'], ['시간당','upph']);
-      const upphCol = findCol(hdr, ['upph','시간당처리량']);
-
-      // 당일 / 새벽별 도급비 열 탐색
-      const laborUnitCol = shiftKey === 'day'
-        ? findCol(hdr, ['건당도급','unit당도급','도급단가','건당인건비','도급비/'])
-        : findCol(hdr, ['건당도급','unit당도급','도급단가','건당인건비','도급건당']);
-      const laborCostCol = shiftKey === 'day'
-        ? findCol(hdr, ['총도급','도급비','도급비용','총인건비'], ['건당','단가','평균','unit당'])
-        : findCol(hdr, ['총도급','도급비','도급비용','총인건비','도급합계','도급금액'], ['건당','단가','평균','unit당']);
-      const fallbackCol = findCol(hdr, ['도급'], ['건당','단가','평균']);
-
       const parsed = [];
-      rows.forEach((r, idx) => {
-        if (!Array.isArray(r) || idx <= hdrIdx) return;
-        const dKey = normDate(r[dateCol >= 0 ? dateCol : 0]);
-        const vol = num(r[volCol >= 0 ? volCol : 2]);
+
+      rows.forEach(r => {
+        if (!Array.isArray(r)) return;
+        // A열(0)=Date, C열(2)=Total Unit
+        const dKey = normDate(r[0]);
+        const vol = num(r[2]);
         if (!dKey || isNaN(vol) || vol <= 0) return;
 
-        const yoil = String(r[dayCol >= 0 ? dayCol : 1] || '').trim();
-        const hours = num(r[hoursCol >= 0 ? hoursCol : 29]) || 0;
-        const dUpph = upphCol >= 0 ? (num(r[upphCol]) || 0) : 0;
-        const upphVal = dUpph > 0 ? dUpph : (hours > 0 ? vol / hours : 0);
+        const yoil = String(r[1] || '').trim();
+        const hours = num(r[colMap.hours]) || 0;
+        const rawUpph = num(r[colMap.upph]) || 0;
+        const upphVal = rawUpph > 0 ? rawUpph : (hours > 0 ? vol / hours : 0);
+
+        const rawLbCost = num(r[colMap.lbCost]);
+        const rawLbUnit = num(r[colMap.lbUnit]);
+        const avgLb = num(r[colMap.avgLb]) || 0;
+
+        const lbCost = (!isNaN(rawLbCost) && rawLbCost > 0) ? Math.round(rawLbCost) : 0;
+        let labor = null;
+        if (!isNaN(rawLbUnit) && rawLbUnit > 0) {
+          labor = Number(rawLbUnit.toFixed(1));
+        } else if (lbCost > 0 && vol > 0) {
+          labor = Number((lbCost / vol).toFixed(1));
+        }
 
         const lh = lhMap[dKey] || { totalCost: 0, unit: 0 };
         const linehaul = lh.unit > 0 && lh.unit < 10000 ? Number(lh.unit.toFixed(1)) : (lh.totalCost > 0 ? Number((lh.totalCost / vol).toFixed(1)) : null);
         const lhCost = lh.totalCost > 0 ? Math.round(lh.totalCost) : (linehaul ? Math.round(linehaul * vol) : 0);
 
-        const { labor, lbCost } = extractLaborForShift(shiftKey, r, vol, { laborUnitCol, laborCostCol, fallbackCol }, linehaul);
-
         const dep = depMap[dKey] || { totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 };
         parsed.push({
           week: weekOf(dKey), dKey,
           date: yoil ? `${dKey.slice(3)} (${yoil})` : dKey.slice(3),
-          vol: Math.round(vol), linehaul, labor, lhCost, lbCost, hours, upphVal, ...dep
+          vol: Math.round(vol), linehaul, labor, lhCost, lbCost, avgLb, hours, upphVal, ...dep
         });
       });
 
@@ -611,7 +563,7 @@
     const lhCost = rows.reduce((s, d) => s + (d.lhCost || (d.linehaul ? d.linehaul * d.vol : 0)), 0);
     const lbCost = rows.reduce((s, d) => s + (d.lbCost || (d.labor ? d.labor * d.vol : 0)), 0);
     const linehaul = vol > 0 ? lhCost / vol : 0;
-    const labor = sanitizeLaborUnit(vol > 0 ? lbCost / vol : 0) ?? 0;
+    const labor = vol > 0 ? lbCost / vol : 0;
 
     const upphRows = rows.filter(d => d.hours > 0 && d.vol > 0);
     const upph = upphRows.length
@@ -644,7 +596,7 @@
       return {
         ...x, vol,
         linehaul: vol > 0 && x.lhCost > 0 ? Number((x.lhCost / vol).toFixed(1)) : null,
-        labor: vol > 0 && x.lbCost > 0 ? sanitizeLaborUnit(x.lbCost / vol) : null
+        labor: vol > 0 && x.lbCost > 0 ? Number((x.lbCost / vol).toFixed(1)) : null
       };
     });
   }
@@ -733,7 +685,7 @@
         { t:'전체 간선비', v:`₩${totLh.toLocaleString()}`, s:'합계', b:weekText, c:'neutral' },
         { t:'통합 건당 간선비', v:`${(totVol ? totLh/totVol : 0).toFixed(1)} 원/건`, s:'가중평균', b:'평균', c:'neutral' },
         { t:'전체 도급비', v:`₩${totLb.toLocaleString()}`, s:'합계', b:weekText, c:'neutral' },
-        { t:'통합 건당 도급비', v:`${(sanitizeLaborUnit(totVol ? totLb/totVol : 0) ?? 0).toFixed(1)} 원/건`, s:'가중평균', b:'평균', c:'neutral' }
+        { t:'통합 건당 도급비', v:`${(totVol ? totLb/totVol : 0).toFixed(1)} 원/건`, s:'가중평균', b:'평균', c:'neutral' }
       ].map(x => `<div class="kpi-card"><div class="kpi-top"><span class="kpi-title">${x.t}</span><span class="badge ${x.c}">${x.b}</span></div><div class="kpi-body"><div class="kpi-val">${x.v}</div><div class="kpi-sub">${x.s}</div></div></div>`).join('');
 
       let ds = [], useCost = true, useVol = true;
