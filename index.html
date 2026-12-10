@@ -327,7 +327,7 @@
     <div class="panel">
       <div class="panel-header">
         <h2>일별 물동량 및 건당 간선·도급비 상세</h2>
-        <p id="dailyTableDesc" class="desc">01_KPI / 02_UPPH / 04_간선 일별 집계 내역</p>
+        <p id="dailyTableDesc" class="desc">01_KPI / _02_UPPH / 04_간선 일별 집계 내역</p>
       </div>
       <div class="panel-content">
         <div class="panel-scroll">
@@ -523,7 +523,6 @@
     return -1;
   }
 
-  // _02_UPPH 시트처럼 다단 헤더(Date/Total Unit/UPPH/총 도급 Cost/Unit당 도급비)가 있는 행을 정확히 탐색
   function findUpphHeaderRowIndex(rows) {
     if (!Array.isArray(rows)) return -1;
     for (let i = 0; i < rows.length; i++) {
@@ -779,7 +778,6 @@
     return c === '' ? NaN : Number(c);
   }
 
-  // 1~6일 = w1, 7~13일 = w2, 14~20일 = w3, 21~27일 = w4, 28~31일 = w5
   function getWeekKeyFromDateStr(dateStr) {
     const norm = normalizeDateKey(dateStr);
     if (norm) {
@@ -801,7 +799,6 @@
     return null;
   }
 
-  // '26. 12. 1', '2026-12-01', '12-07 월', '12/7' 등 다양한 날짜 형식 지원
   function normalizeDateKey(raw) {
     if (raw === null || raw === undefined) return '';
     const str = String(raw).trim();
@@ -900,11 +897,27 @@
     const depKey = Object.keys(sheets).find(k => k.includes('출차'));
     const lhKey = Object.keys(sheets).find(k => k.includes('간선') && !k.includes('유닛'));
 
+    // 01_KPI_월간 / 01_KPI_주간 시트에서 일자별 도급단가 맵도 백업으로 추출
+    const kpiDailyLaborMap = {};
+    Object.keys(sheets).filter(k => k.includes('01_KPI')).forEach(kName => {
+      const kRows = sheets[kName];
+      if (!Array.isArray(kRows)) return;
+      kRows.forEach(r => {
+        if (!Array.isArray(r)) return;
+        const dk = normalizeDateKey(r[0]);
+        if (!dk) return;
+        const nums = r.slice(1).map(parseNum).filter(n => !isNaN(n) && n > 0);
+        if (nums.length >= 2) {
+          const candLabor = nums[nums.length - 1];
+          if (candLabor > 0 && candLabor < 2000) kpiDailyLaborMap[dk] = candLabor;
+        }
+      });
+    });
+
     if (upphKey && Array.isArray(sheets[upphKey])) {
       const upphRows = sheets[upphKey];
       const hdrIdx = findUpphHeaderRowIndex(upphRows);
       const hdrRow = hdrIdx >= 0 ? upphRows[hdrIdx] : [];
-      const subHdrRow = (hdrIdx >= 0 && Array.isArray(upphRows[hdrIdx + 1])) ? upphRows[hdrIdx + 1] : [];
 
       const dateCol = findColumnIndexByKeywords(hdrRow, ['date', '일자', '날짜']);
       const dayCol = findColumnIndexByKeywords(hdrRow, ['요일']);
@@ -939,7 +952,6 @@
       const newDaily = [];
       upphRows.forEach((r, idx) => {
         if (!Array.isArray(r) || idx <= hdrIdx) return;
-        // 3번째 서브헤더 행(합계/KPI/목표/보조) 건너뛰기
         const rowJoined = r.map(cleanCellStr).join('|');
         if (idx === hdrIdx + 1 && (rowJoined.includes('합계') || rowJoined.includes('kpi') || rowJoined.includes('목표'))) return;
 
@@ -953,9 +965,20 @@
         const directUpph = directUpphCol >= 0 ? (parseNum(r[directUpphCol]) || 0) : 0;
         const upphVal = directUpph > 0 ? directUpph : (hours > 0 ? vol / hours : 0);
 
-        const explicitUnitLabor = unitLaborCol >= 0 ? parseNum(r[unitLaborCol]) : NaN;
-        const rawLaborCost = totalLaborCol >= 0 ? parseNum(r[totalLaborCol]) : NaN;
+        let explicitUnitLabor = unitLaborCol >= 0 ? parseNum(r[unitLaborCol]) : NaN;
+        let rawLaborCost = totalLaborCol >= 0 ? parseNum(r[totalLaborCol]) : NaN;
         const avgLaborVal = avgLaborCol >= 0 ? (parseNum(r[avgLaborCol]) || 0) : 0;
+
+        // 행 끝쪽에서 총도급비(10만 이상)나 건당도급비(50~2000 사이)를 보조 탐색
+        if ((isNaN(explicitUnitLabor) || explicitUnitLabor <= 0) && (isNaN(rawLaborCost) || rawLaborCost <= 0)) {
+          for (let c = r.length - 1; c >= Math.max(0, r.length - 6); c--) {
+            const v = parseNum(r[c]);
+            if (!isNaN(v) && v >= 100000) {
+              rawLaborCost = v;
+              break;
+            }
+          }
+        }
 
         let laborUnit = null;
         let laborCost = 0;
@@ -965,6 +988,9 @@
         } else if (!isNaN(rawLaborCost) && rawLaborCost > 0) {
           laborCost = rawLaborCost;
           laborUnit = rawLaborCost / vol;
+        } else if (kpiDailyLaborMap[dKey] && kpiDailyLaborMap[dKey] > 0) {
+          laborUnit = kpiDailyLaborMap[dKey];
+          laborCost = Math.round(laborUnit * vol);
         }
 
         const lhObj = lhMap[dKey] || { totalCost: 0, sheetUnit: 0 };
@@ -1202,9 +1228,16 @@
     };
   }
 
+  function getRowLaborUnit(d) {
+    if (d.labor !== null && d.labor !== undefined && Number(d.labor) > 0) return Number(d.labor);
+    if ((d.lbCost || 0) > 0 && (d.vol || 0) > 0) return Number((d.lbCost / d.vol).toFixed(1));
+    return null;
+  }
+
   function buildCostAndVolChart(canvasId, rows, opts = {}) {
     const { volLabel = '전체 물동량 (건)', volBg = PALETTE.volSumBg, volBorder = PALETTE.volSumBorder, lhLabel = '건당 간선비 (원/건)', lbLabel = '건당 도급비 (원/건)', targetCfg = null } = opts;
-    const maxDataCost = Math.max(...rows.map(d => Math.max(d.linehaul || 0, d.labor || 0)), 0);
+    const laborSeries = rows.map(d => getRowLaborUnit(d));
+    const maxDataCost = Math.max(...rows.map((d, i) => Math.max(d.linehaul || 0, laborSeries[i] || 0)), 0);
     const maxCost = targetCfg ? Math.max(680, maxDataCost + 150, (targetCfg.linehaul || 0) + 120, (targetCfg.labor || 0) + 120) : Math.max(680, maxDataCost + 150);
     const chart = new Chart(document.getElementById(canvasId), {
       type: 'bar',
@@ -1212,7 +1245,7 @@
         labels: rows.map(d => d.date),
         datasets: [
           makeCostLineDataset(lhLabel, rows.map(d => d.linehaul), PALETTE.redLine, 'rgba(255,255,255,0.96)', PALETTE.redBadge, 4),
-          makeCostLineDataset(lbLabel, rows.map(d => d.labor), PALETTE.yellowLine, 'rgba(255,255,255,0.96)', PALETTE.yellowBadge, 4),
+          makeCostLineDataset(lbLabel, laborSeries, PALETTE.yellowLine, 'rgba(255,255,255,0.96)', PALETTE.yellowBadge, 4),
           makeVolBarDataset(volLabel, rows.map(d => d.vol), volBg, volBorder, 2, false)
         ]
       },
@@ -1278,8 +1311,14 @@
     allDayChartInstance = buildCostAndVolChart('allDayChart', dayRows, { volLabel: '당일 물동량 (건)', volBg: PALETTE.volDayBg, volBorder: PALETTE.volDayBorder, lhLabel: `당일 건당 간선비 (목표 ₩${shiftCache.day.targets.linehaul.toLocaleString()})`, lbLabel: `당일 건당 도급비 (목표 ₩${shiftCache.day.targets.labor.toLocaleString()})`, targetCfg: shiftCache.day.targets });
     allDawnChartInstance = buildCostAndVolChart('allDawnChart', dawnRows, { volLabel: '새벽 물동량 (건)', volBg: PALETTE.volDawnBg, volBorder: PALETTE.volDawnBorder, lhLabel: `새벽 건당 간선비 (목표 ₩${shiftCache.dawn.targets.linehaul.toLocaleString()})`, lbLabel: `새벽 건당 도급비 (목표 ₩${shiftCache.dawn.targets.labor.toLocaleString()})`, targetCfg: shiftCache.dawn.targets });
 
-    document.getElementById('allDayTableBody').innerHTML = dayRows.length ? dayRows.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('') : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:20px;">집계된 당일 데이터가 없습니다.</td></tr>`;
-    document.getElementById('allDawnTableBody').innerHTML = dawnRows.length ? dawnRows.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('') : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:20px;">집계된 새벽 데이터가 없습니다.</td></tr>`;
+    document.getElementById('allDayTableBody').innerHTML = dayRows.length ? dayRows.map(d => {
+      const lb = getRowLaborUnit(d);
+      return `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${lb!==null?'₩'+lb.toFixed(1):'-'}</b></td></tr>`;
+    }).join('') : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:20px;">집계된 당일 데이터가 없습니다.</td></tr>`;
+    document.getElementById('allDawnTableBody').innerHTML = dawnRows.length ? dawnRows.map(d => {
+      const lb = getRowLaborUnit(d);
+      return `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${lb!==null?'₩'+lb.toFixed(1):'-'}</b></td></tr>`;
+    }).join('') : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:20px;">집계된 새벽 데이터가 없습니다.</td></tr>`;
   }
 
   function renderDailyChart(filteredDaily) {
@@ -1296,7 +1335,10 @@
     document.getElementById('kpiTableBody').innerHTML = data.rows.map(r => `<tr><td style="text-align:left;">${r.cat}</td><td style="text-align:left;"><strong>${r.name}</strong></td><td style="text-align:right;">${r.target}</td><td style="text-align:right;"><b>${r.actual}</b></td><td style="text-align:center;">${r.pass===null?'<span class="badge neutral">참고용</span>':(r.pass?'<span class="badge ok">달성</span>':'<span class="badge miss">미달</span>')}</td></tr>`).join('');
     const filteredDaily = period === 'monthly' ? allDailyData : allDailyData.filter(d => d.week === period);
     renderDailyChart(filteredDaily);
-    document.getElementById('dailyTableBody').innerHTML = filteredDaily.length ? filteredDaily.map(d => `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${d.labor!==null?'₩'+d.labor.toFixed(1):'-'}</b></td></tr>`).join('') : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:24px;">집계된 일별 데이터가 없습니다.</td></tr>`;
+    document.getElementById('dailyTableBody').innerHTML = filteredDaily.length ? filteredDaily.map(d => {
+      const lb = getRowLaborUnit(d);
+      return `<tr><td style="text-align:left;"><strong>${d.date}</strong></td><td style="text-align:right;">${d.vol.toLocaleString()} 건</td><td style="text-align:right;"><b style="color:#be123c;">${d.linehaul!==null?'₩'+d.linehaul.toFixed(1):'-'}</b></td><td style="text-align:right;"><b style="color:#b45309;">${lb!==null?'₩'+lb.toFixed(1):'-'}</b></td></tr>`;
+    }).join('') : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:24px;">집계된 일별 데이터가 없습니다.</td></tr>`;
     updateUnitSection();
   }
 
