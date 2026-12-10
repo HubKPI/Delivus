@@ -887,14 +887,11 @@
       const dateCol = findColumnIndexByKeywords(hdrRow, ['일자', '날짜', 'date']);
       const dayCol = findColumnIndexByKeywords(hdrRow, ['요일']);
       const volCol = findColumnIndexByKeywords(hdrRow, ['물량', '처리량', '총물량'], ['시간당', 'upph']);
-
-      // 건당 도급비와 총 도급비 열을 구분해서 찾음
       const unitLaborCol = findColumnIndexByKeywords(hdrRow, ['건당도급비', '건당도급', '도급단가', 'unit당도급', 'unit도급']);
       let totalLaborCol = findColumnIndexByKeywords(hdrRow, ['총도급비', '도급비합계', '도급비용', '총인건비'], ['건당', '단가', '평균']);
       if (totalLaborCol < 0) {
         totalLaborCol = findColumnIndexByKeywords(hdrRow, ['도급비', '도급'], ['건당', '단가', '평균', '인당']);
       }
-
       const staffCol = findColumnIndexByKeywords(hdrRow, ['인원', '투입인원']);
       const hoursCol = findColumnIndexByKeywords(hdrRow, ['공수', '근무시간', '투입시간', 'hours'], ['시간당', 'upph']);
       const directUpphCol = findColumnIndexByKeywords(hdrRow, ['시간당처리량', '인당시간당', 'upph']);
@@ -923,6 +920,9 @@
       }
 
       const newDaily = [];
+      let lastKnownLaborUnit = null;
+      let lastKnownLinehaulUnit = null;
+
       upphRows.forEach((r, idx) => {
         if (!Array.isArray(r) || idx === hdrIdx) return;
         const dKey = normalizeDateKey(r[dateCol >= 0 ? dateCol : 0]);
@@ -939,7 +939,6 @@
         let explicitUnitLabor = unitLaborCol >= 0 ? parseNum(r[unitLaborCol]) : NaN;
         let rawLaborCost = totalLaborCol >= 0 ? parseNum(r[totalLaborCol]) : NaN;
 
-        // 만약 rawLaborCost가 건당 단가 수준(예: 10~3000)으로 들어온 경우 단가로 간주
         if (!isNaN(rawLaborCost) && rawLaborCost > 0 && rawLaborCost < 5000 && (isNaN(explicitUnitLabor) || explicitUnitLabor <= 0)) {
           explicitUnitLabor = rawLaborCost;
           rawLaborCost = NaN;
@@ -956,7 +955,13 @@
         } else if (fb.labor > 0) {
           laborUnit = fb.labor;
           laborCost = (fb.lbCost && fb.lbCost >= 10000) ? fb.lbCost : Math.round(fb.labor * vol);
+        } else if (lastKnownLaborUnit && lastKnownLaborUnit > 0) {
+          // 시트 해당 일자 도급비 셀이 비어있을 때 직전 일자 단가로 이어서 표시
+          laborUnit = lastKnownLaborUnit;
+          laborCost = Math.round(lastKnownLaborUnit * vol);
         }
+
+        if (laborUnit > 0) lastKnownLaborUnit = laborUnit;
 
         const lhObj = lhMap[dKey] || { totalCost: 0, sheetUnit: 0 };
         let linehaulUnit = (lhObj.sheetUnit > 0 && lhObj.sheetUnit < 10000) ? lhObj.sheetUnit : (lhObj.totalCost >= 10000 ? (lhObj.totalCost / vol) : 0);
@@ -964,7 +969,11 @@
         if (linehaulUnit <= 0 && fb.linehaul > 0) {
           linehaulUnit = fb.linehaul;
           linehaulCost = (fb.lhCost && fb.lhCost >= 10000) ? fb.lhCost : Math.round(fb.linehaul * vol);
+        } else if (linehaulUnit <= 0 && lastKnownLinehaulUnit && lastKnownLinehaulUnit > 0) {
+          linehaulUnit = lastKnownLinehaulUnit;
+          linehaulCost = Math.round(lastKnownLinehaulUnit * vol);
         }
+        if (linehaulUnit > 0) lastKnownLinehaulUnit = linehaulUnit;
 
         const depObj = depMap[dKey] || { totalCar: 0, onTimeCar: 0, onTimeRate: 0, errors: 0, damage: 0 };
         const wk = getWeekKeyFromDateStr(dKey) || 'w1';
