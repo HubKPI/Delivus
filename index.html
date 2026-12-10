@@ -619,17 +619,29 @@
     }
 
     const lbRecs = rows.filter(x => (x.labor || 0) > 0);
-    const avgLb = sv > 0 && rows.some(x => (x.lbCost || 0) > 0)
-      ? rows.reduce((s, x) => s + (x.lbCost || 0), 0) / sv
+    const totalLbCost = rows.reduce((s, x) => {
+      const c = x.lbCost || 0;
+      if (c >= 10000) return s + c;
+      if ((x.labor || 0) > 0 && (x.vol || 0) > 0) return s + Math.round(x.labor * x.vol);
+      return s + c;
+    }, 0);
+
+    const avgLb = sv > 0 && totalLbCost > 0
+      ? totalLbCost / sv
       : (lbRecs.length ? lbRecs.reduce((s, x) => s + x.labor, 0) / lbRecs.length : 0);
 
     const lhRecs = rows.filter(x => (x.linehaul || 0) > 0);
-    const avgLh = sv > 0 && rows.some(x => (x.lhCost || 0) > 0)
-      ? rows.reduce((s, x) => s + (x.lhCost || 0), 0) / sv
+    const totalLhCost = rows.reduce((s, x) => {
+      const c = x.lhCost || 0;
+      if (c >= 10000) return s + c;
+      if ((x.linehaul || 0) > 0 && (x.vol || 0) > 0) return s + Math.round(x.linehaul * x.vol);
+      return s + c;
+    }, 0);
+
+    const avgLh = sv > 0 && totalLhCost > 0
+      ? totalLhCost / sv
       : (lhRecs.length ? lhRecs.reduce((s, x) => s + x.linehaul, 0) / lhRecs.length : 0);
 
-    const sl = rows.reduce((s, x) => s + (x.lbCost || 0), 0);
-    const slh = rows.reduce((s, x) => s + (x.lhCost || 0), 0);
     const stc = rows.reduce((s, x) => s + (x.totalCar || 0), 0);
     const soc = rows.reduce((s, x) => s + (x.onTimeCar || 0), 0);
     const se = rows.reduce((s, x) => s + (x.errors || 0), 0);
@@ -645,9 +657,9 @@
       vol: Math.round(sv), sub, badge, ontime,
       misload: sv > 0 ? (se / sv) * 100 : 0,
       upph,
-      linehaul: avgLh, totalLinehaul: Math.round(slh),
-      labor: avgLb, totalLabor: Math.round(sl),
-      avgLabor: ss > 0 ? Math.round(sl / ss) : 0,
+      linehaul: avgLh, totalLinehaul: Math.round(totalLhCost),
+      labor: avgLb, totalLabor: Math.round(totalLbCost),
+      avgLabor: ss > 0 ? Math.round(totalLbCost / ss) : 0,
       damage: sd
     };
   }
@@ -660,10 +672,13 @@
     const sheetM = cache.sheetMetrics && cache.sheetMetrics[ym] && cache.sheetMetrics[ym][period] || null;
 
     if (computed && computed.vol > 0) {
-      if ((!computed.upph || computed.upph <= 0) && sheetM && sheetM.upph > 0) {
-        return { ...computed, upph: sheetM.upph };
-      }
-      return computed;
+      const merged = { ...computed };
+      if ((!merged.upph || merged.upph <= 0) && sheetM && sheetM.upph > 0) merged.upph = sheetM.upph;
+      if ((!merged.labor || merged.labor <= 0) && sheetM && sheetM.labor > 0) merged.labor = sheetM.labor;
+      if ((!merged.totalLabor || merged.totalLabor < 10000) && sheetM && sheetM.totalLabor >= 10000) merged.totalLabor = sheetM.totalLabor;
+      if ((!merged.linehaul || merged.linehaul <= 0) && sheetM && sheetM.linehaul > 0) merged.linehaul = sheetM.linehaul;
+      if ((!merged.totalLinehaul || merged.totalLinehaul < 10000) && sheetM && sheetM.totalLinehaul >= 10000) merged.totalLinehaul = sheetM.totalLinehaul;
+      return merged;
     }
     return sheetM;
   }
@@ -672,16 +687,16 @@
     const dayMap = {}, dawnMap = {}, allKeys = new Set();
     (shiftCache.day.dailyData || []).filter(d => parseYmFromDKey(d.dKey).ym === ym).forEach(d => {
       allKeys.add(d.dKey);
-      const lhC = d.lhCost !== undefined ? d.lhCost : (d.linehaul ? d.linehaul * d.vol : 0);
-      const lbC = d.lbCost !== undefined ? d.lbCost : (d.labor ? d.labor * d.vol : 0);
+      const lhC = (d.lhCost && d.lhCost >= 10000) ? d.lhCost : (d.linehaul ? Math.round(d.linehaul * d.vol) : (d.lhCost || 0));
+      const lbC = (d.lbCost && d.lbCost >= 10000) ? d.lbCost : (d.labor ? Math.round(d.labor * d.vol) : (d.lbCost || 0));
       const unitLh = d.linehaul !== null && d.linehaul !== undefined && d.linehaul > 0 ? Number(d.linehaul) : (d.vol > 0 && lhC > 0 ? Number((lhC / d.vol).toFixed(1)) : null);
       const unitLb = d.labor !== null && d.labor !== undefined && d.labor > 0 ? Number(d.labor) : (d.vol > 0 && lbC > 0 ? Number((lbC / d.vol).toFixed(1)) : null);
       dayMap[d.dKey] = { week: d.week, dKey: d.dKey, date: d.date, vol: d.vol, lhCost: lhC, lbCost: lbC, linehaul: unitLh, labor: unitLb };
     });
     (shiftCache.dawn.dailyData || []).filter(d => parseYmFromDKey(d.dKey).ym === ym).forEach(d => {
       allKeys.add(d.dKey);
-      const lhC = d.lhCost !== undefined ? d.lhCost : (d.linehaul ? d.linehaul * d.vol : 0);
-      const lbC = d.lbCost !== undefined ? d.lbCost : (d.labor ? d.labor * d.vol : 0);
+      const lhC = (d.lhCost && d.lhCost >= 10000) ? d.lhCost : (d.linehaul ? Math.round(d.linehaul * d.vol) : (d.lhCost || 0));
+      const lbC = (d.lbCost && d.lbCost >= 10000) ? d.lbCost : (d.labor ? Math.round(d.labor * d.vol) : (d.lbCost || 0));
       const unitLh = d.linehaul !== null && d.linehaul !== undefined && d.linehaul > 0 ? Number(d.linehaul) : (d.vol > 0 && lhC > 0 ? Number((lhC / d.vol).toFixed(1)) : null);
       const unitLb = d.labor !== null && d.labor !== undefined && d.labor > 0 ? Number(d.labor) : (d.vol > 0 && lbC > 0 ? Number((lbC / d.vol).toFixed(1)) : null);
       dawnMap[d.dKey] = { week: d.week, dKey: d.dKey, date: d.date, vol: d.vol, lhCost: lhC, lbCost: lbC, linehaul: unitLh, labor: unitLb };
@@ -745,7 +760,6 @@
     return c === '' ? NaN : Number(c);
   }
 
-  // 원래 주차 기준: 1~6일 = w1, 7~13일 = w2, 14~20일 = w3, 21~27일 = w4, 28~31일 = w5
   function getWeekKeyFromDateStr(dateStr) {
     const norm = normalizeDateKey(dateStr);
     if (norm) {
@@ -830,9 +844,13 @@
       else if (kpiName.includes('인당 평균 도급비')) res.avgLabor = Math.round(actualVal);
       else if (kpiName.includes('허브 귀책 파손')) res.damage = Math.round(actualVal);
     });
-    if ((!res.upph || res.upph <= 0) && fallbackMetrics && fallbackMetrics.upph > 0) {
-      res.upph = fallbackMetrics.upph;
-    }
+
+    if ((!res.upph || res.upph <= 0) && fallbackMetrics && fallbackMetrics.upph > 0) res.upph = fallbackMetrics.upph;
+    if ((!res.labor || res.labor <= 0) && fallbackMetrics && fallbackMetrics.labor > 0) res.labor = fallbackMetrics.labor;
+    if ((!res.totalLabor || res.totalLabor < 10000) && fallbackMetrics && fallbackMetrics.totalLabor >= 10000) res.totalLabor = fallbackMetrics.totalLabor;
+    if ((!res.linehaul || res.linehaul <= 0) && fallbackMetrics && fallbackMetrics.linehaul > 0) res.linehaul = fallbackMetrics.linehaul;
+    if ((!res.totalLinehaul || res.totalLinehaul < 10000) && fallbackMetrics && fallbackMetrics.totalLinehaul >= 10000) res.totalLinehaul = fallbackMetrics.totalLinehaul;
+
     return res.vol > 0 ? res : null;
   }
 
@@ -869,8 +887,14 @@
       const dateCol = findColumnIndexByKeywords(hdrRow, ['일자', '날짜', 'date']);
       const dayCol = findColumnIndexByKeywords(hdrRow, ['요일']);
       const volCol = findColumnIndexByKeywords(hdrRow, ['물량', '처리량', '총물량'], ['시간당', 'upph']);
-      const unitLaborCol = findColumnIndexByKeywords(hdrRow, ['건당도급비', '건당도급', '도급단가']);
-      const totalLaborCol = findColumnIndexByKeywords(hdrRow, ['총도급비', '도급비합계', '도급비', '인건비'], ['건당']);
+
+      // 건당 도급비와 총 도급비 열을 구분해서 찾음
+      const unitLaborCol = findColumnIndexByKeywords(hdrRow, ['건당도급비', '건당도급', '도급단가', 'unit당도급', 'unit도급']);
+      let totalLaborCol = findColumnIndexByKeywords(hdrRow, ['총도급비', '도급비합계', '도급비용', '총인건비'], ['건당', '단가', '평균']);
+      if (totalLaborCol < 0) {
+        totalLaborCol = findColumnIndexByKeywords(hdrRow, ['도급비', '도급'], ['건당', '단가', '평균', '인당']);
+      }
+
       const staffCol = findColumnIndexByKeywords(hdrRow, ['인원', '투입인원']);
       const hoursCol = findColumnIndexByKeywords(hdrRow, ['공수', '근무시간', '투입시간', 'hours'], ['시간당', 'upph']);
       const directUpphCol = findColumnIndexByKeywords(hdrRow, ['시간당처리량', '인당시간당', 'upph']);
@@ -912,28 +936,34 @@
         const directUpph = directUpphCol >= 0 ? (parseNum(r[directUpphCol]) || 0) : 0;
         const upphVal = directUpph > 0 ? directUpph : (hours > 0 ? vol / hours : (fb.upphVal || 0));
 
-        const explicitUnitLabor = unitLaborCol >= 0 ? parseNum(r[unitLaborCol]) : NaN;
-        const rawLaborCost = parseNum(r[totalLaborCol >= 0 ? totalLaborCol : 31]);
+        let explicitUnitLabor = unitLaborCol >= 0 ? parseNum(r[unitLaborCol]) : NaN;
+        let rawLaborCost = totalLaborCol >= 0 ? parseNum(r[totalLaborCol]) : NaN;
+
+        // 만약 rawLaborCost가 건당 단가 수준(예: 10~3000)으로 들어온 경우 단가로 간주
+        if (!isNaN(rawLaborCost) && rawLaborCost > 0 && rawLaborCost < 5000 && (isNaN(explicitUnitLabor) || explicitUnitLabor <= 0)) {
+          explicitUnitLabor = rawLaborCost;
+          rawLaborCost = NaN;
+        }
 
         let laborUnit = 0;
         let laborCost = 0;
         if (!isNaN(explicitUnitLabor) && explicitUnitLabor > 0) {
           laborUnit = explicitUnitLabor;
-          laborCost = !isNaN(rawLaborCost) && rawLaborCost > 0 ? rawLaborCost : Math.round(explicitUnitLabor * vol);
-        } else if (!isNaN(rawLaborCost) && rawLaborCost > 0) {
+          laborCost = (!isNaN(rawLaborCost) && rawLaborCost >= 10000) ? rawLaborCost : Math.round(explicitUnitLabor * vol);
+        } else if (!isNaN(rawLaborCost) && rawLaborCost >= 10000) {
           laborCost = rawLaborCost;
           laborUnit = rawLaborCost / vol;
         } else if (fb.labor > 0) {
           laborUnit = fb.labor;
-          laborCost = fb.lbCost || Math.round(fb.labor * vol);
+          laborCost = (fb.lbCost && fb.lbCost >= 10000) ? fb.lbCost : Math.round(fb.labor * vol);
         }
 
         const lhObj = lhMap[dKey] || { totalCost: 0, sheetUnit: 0 };
-        let linehaulUnit = (lhObj.sheetUnit > 0 && lhObj.sheetUnit < 10000) ? lhObj.sheetUnit : (lhObj.totalCost > 0 ? (lhObj.totalCost / vol) : 0);
-        let linehaulCost = lhObj.totalCost > 0 ? lhObj.totalCost : (linehaulUnit > 0 ? Math.round(linehaulUnit * vol) : 0);
+        let linehaulUnit = (lhObj.sheetUnit > 0 && lhObj.sheetUnit < 10000) ? lhObj.sheetUnit : (lhObj.totalCost >= 10000 ? (lhObj.totalCost / vol) : 0);
+        let linehaulCost = lhObj.totalCost >= 10000 ? lhObj.totalCost : (linehaulUnit > 0 ? Math.round(linehaulUnit * vol) : 0);
         if (linehaulUnit <= 0 && fb.linehaul > 0) {
           linehaulUnit = fb.linehaul;
-          linehaulCost = fb.lhCost || Math.round(fb.linehaul * vol);
+          linehaulCost = (fb.lhCost && fb.lhCost >= 10000) ? fb.lhCost : Math.round(fb.linehaul * vol);
         }
 
         const depObj = depMap[dKey] || { totalCar: 0, onTimeCar: 0, onTimeRate: 0, errors: 0, damage: 0 };
