@@ -386,10 +386,8 @@
     return m ? `20${m[1]}-${m[2]}` : '2026-12';
   }
 
-  // 건당 도급비 정규화: 비정상적으로 튀는 값(예: > 1000원/건)은 null 처리해 차트 왜곡 방지
   function sanitizeLaborUnit(val) {
-    if (val === null || val === undefined || isNaN(val) || val <= 0) return null;
-    if (val > 1000) return null;
+    if (val === null || val === undefined || isNaN(val) || val <= 0 || val > 1000) return null;
     return Number(val.toFixed(1));
   }
 
@@ -401,6 +399,41 @@
       if (kws.some(k => c.includes(clean(k)))) return i;
     }
     return -1;
+  }
+
+  // 당일 / 새벽 각각 다른 도급비 컬럼 구조를 읽음
+  function extractLaborForShift(shiftKey, r, vol, cols, linehaulUnit) {
+    const { laborUnitCol, laborCostCol, fallbackCol } = cols;
+    const rawUnit = laborUnitCol >= 0 ? num(r[laborUnitCol]) : NaN;
+    const rawCost = laborCostCol >= 0 ? num(r[laborCostCol]) : NaN;
+
+    if (shiftKey === 'day') {
+      if (!isNaN(rawUnit) && rawUnit > 0 && rawUnit < 1000) {
+        return { labor: sanitizeLaborUnit(rawUnit), lbCost: (!isNaN(rawCost) && rawCost >= 10000) ? Math.round(rawCost) : Math.round(rawUnit * vol) };
+      }
+      if (!isNaN(rawCost) && rawCost >= 10000) {
+        return { labor: sanitizeLaborUnit(rawCost / vol), lbCost: Math.round(rawCost) };
+      }
+    } else {
+      // 새벽 시트: 도급비 총액 또는 건당 단가 열이 다를 수 있으므로 별도 판별
+      if (!isNaN(rawCost) && rawCost >= 10000) {
+        return { labor: sanitizeLaborUnit(rawCost / vol), lbCost: Math.round(rawCost) };
+      }
+      if (!isNaN(rawUnit) && rawUnit > 0 && rawUnit < 1000) {
+        return { labor: sanitizeLaborUnit(rawUnit), lbCost: Math.round(rawUnit * vol) };
+      }
+      if (fallbackCol >= 0) {
+        const fv = num(r[fallbackCol]);
+        if (!isNaN(fv) && fv > 0) {
+          if (fv >= 10000) return { labor: sanitizeLaborUnit(fv / vol), lbCost: Math.round(fv) };
+          if (fv < 1000 && (!linehaulUnit || Math.abs(fv - linehaulUnit) > 0.2)) {
+            return { labor: sanitizeLaborUnit(fv), lbCost: Math.round(fv * vol) };
+          }
+        }
+      }
+    }
+
+    return { labor: null, lbCost: 0 };
   }
 
   async function fetchShift(shiftKey) {
@@ -455,16 +488,23 @@
 
     if (upphKey && Array.isArray(sheets[upphKey])) {
       const rows = sheets[upphKey];
-      const hdrIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => ['date','일자','날짜'].some(w => clean(c).includes(w))) && r.some(c => ['totalunit','물량','upph','도급'].some(w => clean(c).includes(w))));
+      const hdrIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => ['date','일자','날짜'].some(w => clean(c).includes(w))) && r.some(c => ['totalunit','물량','upph','도급','단가','비'].some(w => clean(c).includes(w))));
       const hdr = hdrIdx >= 0 ? rows[hdrIdx] : [];
 
       const dateCol = findCol(hdr, ['date','일자','날짜']);
       const dayCol = findCol(hdr, ['요일']);
       const volCol = findCol(hdr, ['totalunit','물량','처리량'], ['시간당','upph']);
-      const laborUnitCol = findCol(hdr, ['건당도급','unit당도급','도급단가','건당인건비','도급비/','단가']);
-      const laborCostCol = findCol(hdr, ['총도급','도급비','도급비용','총인건비'], ['건당','단가','평균','unit당']);
       const hoursCol = findCol(hdr, ['총공수','공수','근무시간','hours'], ['시간당','upph']);
       const upphCol = findCol(hdr, ['upph','시간당처리량']);
+
+      // 당일 / 새벽별 도급비 열 탐색
+      const laborUnitCol = shiftKey === 'day'
+        ? findCol(hdr, ['건당도급','unit당도급','도급단가','건당인건비','도급비/'])
+        : findCol(hdr, ['건당도급','unit당도급','도급단가','건당인건비','도급건당']);
+      const laborCostCol = shiftKey === 'day'
+        ? findCol(hdr, ['총도급','도급비','도급비용','총인건비'], ['건당','단가','평균','unit당'])
+        : findCol(hdr, ['총도급','도급비','도급비용','총인건비','도급합계','도급금액'], ['건당','단가','평균','unit당']);
+      const fallbackCol = findCol(hdr, ['도급'], ['건당','단가','평균']);
 
       const parsed = [];
       rows.forEach((r, idx) => {
@@ -478,22 +518,11 @@
         const dUpph = upphCol >= 0 ? (num(r[upphCol]) || 0) : 0;
         const upphVal = dUpph > 0 ? dUpph : (hours > 0 ? vol / hours : 0);
 
-        const rawUnitLb = laborUnitCol >= 0 ? num(r[laborUnitCol]) : NaN;
-        const rawCostLb = laborCostCol >= 0 ? num(r[laborCostCol]) : NaN;
-
-        let labor = null;
-        let lbCost = 0;
-        if (!isNaN(rawUnitLb) && rawUnitLb > 0 && rawUnitLb < 2000) {
-          labor = sanitizeLaborUnit(rawUnitLb);
-          lbCost = (!isNaN(rawCostLb) && rawCostLb >= 10000) ? Math.round(rawCostLb) : Math.round(rawUnitLb * vol);
-        } else if (!isNaN(rawCostLb) && rawCostLb >= 10000) {
-          lbCost = Math.round(rawCostLb);
-          labor = sanitizeLaborUnit(rawCostLb / vol);
-        }
-
         const lh = lhMap[dKey] || { totalCost: 0, unit: 0 };
         const linehaul = lh.unit > 0 && lh.unit < 10000 ? Number(lh.unit.toFixed(1)) : (lh.totalCost > 0 ? Number((lh.totalCost / vol).toFixed(1)) : null);
         const lhCost = lh.totalCost > 0 ? Math.round(lh.totalCost) : (linehaul ? Math.round(linehaul * vol) : 0);
+
+        const { labor, lbCost } = extractLaborForShift(shiftKey, r, vol, { laborUnitCol, laborCostCol, fallbackCol }, linehaul);
 
         const dep = depMap[dKey] || { totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 };
         parsed.push({
@@ -582,8 +611,7 @@
     const lhCost = rows.reduce((s, d) => s + (d.lhCost || (d.linehaul ? d.linehaul * d.vol : 0)), 0);
     const lbCost = rows.reduce((s, d) => s + (d.lbCost || (d.labor ? d.labor * d.vol : 0)), 0);
     const linehaul = vol > 0 ? lhCost / vol : 0;
-    const rawLabor = vol > 0 ? lbCost / vol : 0;
-    const labor = sanitizeLaborUnit(rawLabor) ?? 0;
+    const labor = sanitizeLaborUnit(vol > 0 ? lbCost / vol : 0) ?? 0;
 
     const upphRows = rows.filter(d => d.hours > 0 && d.vol > 0);
     const upph = upphRows.length
