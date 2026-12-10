@@ -20,7 +20,7 @@
       --success:#15803d;
       --success-bg:#dcfce7;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       margin:0;
       padding:20px 24px 36px;
@@ -196,7 +196,7 @@
   <header id="mainHeader">
     <div>
       <h1 id="mainTitle">HUB 운영 KPI 종합 대시보드 (당일)</h1>
-      <p><span id="sheetLabel">기준 시트: KPI_test_chany (당일)</span><span id="syncStatus" class="sync-badge">● 시트 데이터 동기화 중...</span></p>
+      <p><span id="sheetLabel">기준 시트: 당일 원장</span><span id="syncStatus" class="sync-badge">● 시트 데이터 동기화 중...</span></p>
     </div>
     <div class="period-box">
       <div class="shift-toggle">
@@ -460,13 +460,13 @@
     day: {
       targets: { ontime:98.0, misload:0.01, upph:150.0, linehaul:400, labor:150 },
       dailyData: [
-        { week:'w1', dKey:'26-12-01', date:'12-01 (화)', vol:33155, linehaul:392.4, labor:163.2, lhCost:13009200, lbCost:5410900, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-02', date:'12-02 (수)', vol:34037, linehaul:389.7, labor:161.3, lhCost:13264200, lbCost:5490200, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-03', date:'12-03 (목)', vol:43537, linehaul:332.0, labor:126.6, lhCost:14454300, lbCost:5511800, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-04', date:'12-04 (금)', vol:23387, linehaul:527.4, labor:231.2, lhCost:12334300, lbCost:5407100, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-05', date:'12-05 (토)', vol:16664, linehaul:598.2, labor:255.5, lhCost:9968400, lbCost:4257700, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-06', date:'12-06 (일)', vol:22849, linehaul:428.7, labor:200.2, lhCost:9795400, lbCost:4574400, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w2', dKey:'26-12-07', date:'12-07 (월)', vol:23716, linehaul:518.2, labor:225.0, lhCost:12290000, lbCost:5336000, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 }
+        { week:'w1', dKey:'26-12-01', date:'12-01 (화)', vol:33155, linehaul:392.4, labor:163.2, lhCost:13009200, lbCost:5410900, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-02', date:'12-02 (수)', vol:34037, linehaul:389.7, labor:161.3, lhCost:13264200, lbCost:5490200, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-03', date:'12-03 (목)', vol:43537, linehaul:332.0, labor:126.6, lhCost:14454300, lbCost:5511800, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-04', date:'12-04 (금)', vol:23387, linehaul:527.4, labor:231.2, lhCost:12334300, lbCost:5407100, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-05', date:'12-05 (토)', vol:16664, linehaul:598.2, labor:255.5, lhCost:9968400, lbCost:4257700, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-06', date:'12-06 (일)', vol:22849, linehaul:428.7, labor:200.2, lhCost:9795400, lbCost:4574400, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-07', date:'12-07 (월)', vol:23716, linehaul:518.2, labor:225.0, lhCost:12290000, lbCost:5336000, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 }
       ],
       sheetMetrics: {
         '2026-12': {
@@ -480,14 +480,14 @@
     dawn: {
       targets: { ontime:98.0, misload:0.01, upph:150.0, linehaul:800, labor:200 },
       dailyData: [
-        { week:'w1', dKey:'26-12-01', date:'12-01 (화)', vol:8889, linehaul:895.2, labor:412.9, lhCost:7957550, lbCost:3670500, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-02', date:'12-02 (수)', vol:8374, linehaul:959.8, labor:436.1, lhCost:8037550, lbCost:3651500, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-03', date:'12-03 (목)', vol:7156, linehaul:1111.9, labor:502.6, lhCost:7956550, lbCost:3596500, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-04', date:'12-04 (금)', vol:7465, linehaul:1065.8, labor:479.2, lhCost:7956550, lbCost:3577500, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-05', date:'12-05 (토)', vol:6638, linehaul:1173.5, labor:491.5, lhCost:7789800, lbCost:3262500, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w1', dKey:'26-12-06', date:'12-06 (일)', vol:8219, linehaul:968.1, labor:399.3, lhCost:7956550, lbCost:3281500, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w2', dKey:'26-12-07', date:'12-07 (월)', vol:8435, linehaul:944.8, labor:397.8, lhCost:7969200, lbCost:3355500, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
-        { week:'w2', dKey:'26-12-08', date:'12-08 (화)', vol:7670, linehaul:1002.4, labor:421.3, lhCost:7688700, lbCost:3231500, staff:0, hours:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 }
+        { week:'w1', dKey:'26-12-01', date:'12-01 (화)', vol:8889, linehaul:895.2, labor:412.9, lhCost:7957550, lbCost:3670500, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-02', date:'12-02 (수)', vol:8374, linehaul:959.8, labor:436.1, lhCost:8037550, lbCost:3651500, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-03', date:'12-03 (목)', vol:7156, linehaul:1111.9, labor:502.6, lhCost:7956550, lbCost:3596500, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-04', date:'12-04 (금)', vol:7465, linehaul:1065.8, labor:479.2, lhCost:7956550, lbCost:3577500, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-05', date:'12-05 (토)', vol:6638, linehaul:1173.5, labor:491.5, lhCost:7789800, lbCost:3262500, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-06', date:'12-06 (일)', vol:8219, linehaul:968.1, labor:399.3, lhCost:7956550, lbCost:3281500, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-07', date:'12-07 (월)', vol:8435, linehaul:944.8, labor:397.8, lhCost:7969200, lbCost:3355500, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-08', date:'12-08 (화)', vol:7670, linehaul:1002.4, labor:421.3, lhCost:7688700, lbCost:3231500, staff:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 }
       ],
       sheetMetrics: {
         '2026-12': {
@@ -503,11 +503,12 @@
   let allDailyData = [];
   let unitData = [];
 
-  function findColumnIndexByKeywords(headerRow, keywords) {
+  function findColumnIndexByKeywords(headerRow, keywords, excludeKeywords = []) {
     if (!Array.isArray(headerRow)) return -1;
     for (let i = 0; i < headerRow.length; i++) {
       const cell = String(headerRow[i] || '').replace(/\s+/g, '').toLowerCase();
       if (!cell) continue;
+      if (excludeKeywords.some(ex => cell.includes(ex.replace(/\s+/g, '').toLowerCase()))) continue;
       if (keywords.some(kw => cell.includes(kw.replace(/\s+/g, '').toLowerCase()))) {
         return i;
       }
@@ -518,8 +519,8 @@
   function findHeaderRowIndex(rows) {
     if (!Array.isArray(rows)) return -1;
     return rows.findIndex(r => Array.isArray(r) && r.some(c => {
-      const s = String(c || '').replace(/\s+/g, '');
-      return s.includes('건당도급') || s.includes('도급비') || s.includes('물량') || s.includes('일자');
+      const s = String(c || '').replace(/\s+/g, '').toLowerCase();
+      return s.includes('건당도급') || s.includes('도급비') || s.includes('물량') || s.includes('일자') || s.includes('upph');
     }));
   }
 
@@ -604,9 +605,22 @@
 
     const sv = rows.reduce((s, x) => s + (x.vol || 0), 0);
     const ss = rows.reduce((s, x) => s + (x.staff || 0), 0);
-    const upphRecs = rows.filter(x => (x.hours || 0) > 0);
+
+    // UPPH 계산 우선순위:
+    // 1) (물량 / 공수) 합산 기준
+    // 2) 시트에 직접 기재된 일별 UPPH(upphVal) 평균
+    // 3) 기존 sheetMetrics 폴백
+    const upphRecs = rows.filter(x => (x.hours || 0) > 0 && (x.vol || 0) > 0);
     const upphVol = upphRecs.reduce((s, x) => s + (x.vol || 0), 0);
     const sh = upphRecs.reduce((s, x) => s + (x.hours || 0), 0);
+    const directUpphRecs = rows.filter(x => (x.upphVal || 0) > 0);
+
+    let upph = 0;
+    if (sh > 0 && upphVol > 0) {
+      upph = upphVol / sh;
+    } else if (directUpphRecs.length > 0) {
+      upph = directUpphRecs.reduce((s, x) => s + x.upphVal, 0) / directUpphRecs.length;
+    }
 
     const lbRecs = rows.filter(x => (x.labor || 0) > 0);
     const avgLb = sv > 0 && rows.some(x => (x.lbCost || 0) > 0)
@@ -614,7 +628,9 @@
       : (lbRecs.length ? lbRecs.reduce((s, x) => s + x.labor, 0) / lbRecs.length : 0);
 
     const lhRecs = rows.filter(x => (x.linehaul || 0) > 0);
-    const avgLh = lhRecs.length ? lhRecs.reduce((s, x) => s + x.linehaul, 0) / lhRecs.length : 0;
+    const avgLh = sv > 0 && rows.some(x => (x.lhCost || 0) > 0)
+      ? rows.reduce((s, x) => s + (x.lhCost || 0), 0) / sv
+      : (lhRecs.length ? lhRecs.reduce((s, x) => s + x.linehaul, 0) / lhRecs.length : 0);
 
     const sl = rows.reduce((s, x) => s + (x.lbCost || 0), 0);
     const slh = rows.reduce((s, x) => s + (x.lhCost || 0), 0);
@@ -632,7 +648,7 @@
     return {
       vol: Math.round(sv), sub, badge, ontime,
       misload: sv > 0 ? (se / sv) * 100 : 0,
-      upph: sh > 0 ? (upphVol / sh) : 0,
+      upph,
       linehaul: avgLh, totalLinehaul: Math.round(slh),
       labor: avgLb, totalLabor: Math.round(sl),
       avgLabor: ss > 0 ? Math.round(sl / ss) : 0,
@@ -645,8 +661,15 @@
     const ymDaily = (cache.dailyData || []).filter(d => parseYmFromDKey(d.dKey).ym === ym);
     const targetRows = period === 'monthly' ? ymDaily : ymDaily.filter(d => d.week === period);
     const computed = computeMetricsFromDailyRows(targetRows, ym, period);
-    if (computed && computed.vol > 0) return computed;
-    return cache.sheetMetrics && cache.sheetMetrics[ym] && cache.sheetMetrics[ym][period] || null;
+    const sheetM = cache.sheetMetrics && cache.sheetMetrics[ym] && cache.sheetMetrics[ym][period] || null;
+
+    if (computed && computed.vol > 0) {
+      if ((!computed.upph || computed.upph <= 0) && sheetM && sheetM.upph > 0) {
+        return { ...computed, upph: sheetM.upph };
+      }
+      return computed;
+    }
+    return sheetM;
   }
 
   function buildCombinedDataForYm(ym) {
@@ -691,7 +714,7 @@
     const isAll = shift === 'all', isDawn = shift === 'dawn';
     document.getElementById('mainHeader').className = isAll ? 'all-theme' : (isDawn ? 'dawn-theme' : '');
     document.getElementById('mainTitle').textContent = isAll ? 'HUB 운영 KPI 종합 대시보드 (전체)' : (isDawn ? 'HUB 운영 KPI 종합 대시보드 (새벽)' : 'HUB 운영 KPI 종합 대시보드 (당일)');
-    document.getElementById('sheetLabel').textContent = isAll ? '기준 시트: 당일 + 새벽 합산' : (isDawn ? '기준 시트: KPI_test_chany 새벽' : '기준 시트: KPI_test_chany (당일)');
+    document.getElementById('sheetLabel').textContent = isAll ? '기준 시트: 당일 + 새벽 합산' : (isDawn ? '기준 시트: 새벽 원장' : '기준 시트: 당일 원장');
     document.getElementById('btnDay').classList.toggle('active', shift === 'day');
     document.getElementById('btnDawn').classList.toggle('active', shift === 'dawn');
     document.getElementById('btnAll').classList.toggle('active', shift === 'all');
@@ -726,21 +749,43 @@
     return c === '' ? NaN : Number(c);
   }
 
+  // 일자(1~31) 기준 주차 매핑: 1~7일 w1, 8~14일 w2, 15~21일 w3, 22~28일 w4, 29~31일 w5
   function getWeekKeyFromDateStr(dateStr) {
-    const parts = String(dateStr).trim().match(/\d+/g);
-    if (!parts || parts.length < 2) return null;
+    const norm = normalizeDateKey(dateStr);
+    if (norm) {
+      const day = Number(norm.slice(6, 8));
+      if (day >= 1 && day <= 7) return 'w1';
+      if (day >= 8 && day <= 14) return 'w2';
+      if (day >= 15 && day <= 21) return 'w3';
+      if (day >= 22 && day <= 28) return 'w4';
+      if (day >= 29 && day <= 31) return 'w5';
+    }
+    const parts = String(dateStr || '').trim().match(/\d+/g);
+    if (!parts || !parts.length) return null;
     const day = Number(parts[parts.length - 1]);
-    if (day >= 1 && day <= 6) return 'w1';
-    if (day >= 7 && day <= 13) return 'w2';
-    if (day >= 14 && day <= 20) return 'w3';
-    if (day >= 21 && day <= 27) return 'w4';
-    if (day >= 28 && day <= 31) return 'w5';
+    if (day >= 1 && day <= 7) return 'w1';
+    if (day >= 8 && day <= 14) return 'w2';
+    if (day >= 15 && day <= 21) return 'w3';
+    if (day >= 22 && day <= 28) return 'w4';
+    if (day >= 29 && day <= 31) return 'w5';
     return null;
   }
 
   function normalizeDateKey(raw) {
-    const m = String(raw || '').match(/(\d{2,4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/);
-    return m ? `${m[1].slice(-2)}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : '';
+    if (raw === null || raw === undefined) return '';
+    const str = String(raw).trim();
+    // YYYY-MM-DD / YY-MM-DD / YYYY.MM.DD / YY.MM.DD / YYYY/MM/DD
+    let m = str.match(/(\d{2,4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/);
+    if (m) {
+      return `${m[1].slice(-2)}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+    }
+    // MM-DD / MM/DD / MM.DD (연도 생략 시 현재 선택 연도 적용)
+    m = str.match(/\b(\d{1,2})[-./]\s*(\d{1,2})\b/);
+    if (m) {
+      const yr = (document.getElementById('yearSelect')?.value || '2026').slice(-2);
+      return `${yr}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
+    }
+    return '';
   }
 
   function getUnitPeriodAvg(unit, period, ym) {
@@ -750,10 +795,13 @@
     });
     if (period === 'monthly') {
       const vals = ymEntries.map(([, v]) => v);
-      return vals.length > 0 ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : (ym === '2026-12' ? unit.avg : null);
+      return vals.length > 0 ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : (unit.avg > 0 ? unit.avg : null);
     }
     const weekVals = ymEntries.filter(([k]) => getWeekKeyFromDateStr(normalizeDateKey(k)) === period).map(([, v]) => v);
-    return weekVals.length === 0 ? null : Math.round(weekVals.reduce((a, b) => a + b, 0) / weekVals.length);
+    if (weekVals.length > 0) {
+      return Math.round(weekVals.reduce((a, b) => a + b, 0) / weekVals.length);
+    }
+    return unit.avg > 0 ? unit.avg : null;
   }
 
   function parseKpiSheetSummary(rows, subLabel, badgeLabel, fallbackMetrics) {
@@ -765,6 +813,7 @@
       avgLabor:0, damage:0
     };
     rows.forEach(r => {
+      if (!Array.isArray(r)) return;
       const line = r.join(' ');
       if (line.includes('총 처리 물량') || line.includes('Total Unit')) return;
       if (r[0] && String(r[0]).includes('건') && r[1] && String(r[1]).includes('%')) {
@@ -774,12 +823,12 @@
         res.linehaul = parseNum(r[3]) || res.linehaul;
         res.labor = parseNum(r[4]) || res.labor;
       }
-      const kpiName = String(r[1] || '');
+      const kpiName = String(r[1] || r[0] || '');
       const actualVal = parseNum(r[3]);
       if (isNaN(actualVal)) return;
       if (kpiName.includes('출차 정시율')) res.ontime = actualVal;
       else if (kpiName.includes('오분류')) res.misload = actualVal;
-      else if (kpiName.includes('시간당 처리량')) res.upph = actualVal;
+      else if (kpiName.includes('시간당 처리량') || kpiName.toLowerCase().includes('upph')) res.upph = actualVal;
       else if (kpiName.includes('간선 건당단가')) res.linehaul = actualVal;
       else if (kpiName.includes('도급 인건비') || kpiName.includes('건당도급비')) res.labor = actualVal;
       else if (kpiName.includes('총 간선비') || kpiName.includes('전체 간선비')) res.totalLinehaul = Math.round(actualVal);
@@ -787,6 +836,9 @@
       else if (kpiName.includes('인당 평균 도급비')) res.avgLabor = Math.round(actualVal);
       else if (kpiName.includes('허브 귀책 파손')) res.damage = Math.round(actualVal);
     });
+    if ((!res.upph || res.upph <= 0) && fallbackMetrics && fallbackMetrics.upph > 0) {
+      res.upph = fallbackMetrics.upph;
+    }
     return res.vol > 0 ? res : null;
   }
 
@@ -799,18 +851,19 @@
     Object.values(sheets).forEach(rows => {
       if (!Array.isArray(rows)) return;
       rows.forEach(row => {
+        if (!Array.isArray(row)) return;
         const line = row.join(' ');
         const nums = row.map(parseNum).filter(n => !isNaN(n));
         if (!nums.length) return;
         if (line.includes('출차') && line.includes('정시')) { const c = nums.find(n => n >= 80 && n <= 100); if (c) cache.targets.ontime = c; }
         if (line.includes('오분류') || line.includes('오상차')) { const c = nums.find(n => n > 0 && n < 5); if (c) cache.targets.misload = c; }
-        if (line.includes('시간당') || line.includes('UPPH')) { const c = nums.find(n => n >= 50 && n <= 500); if (c) cache.targets.upph = c; }
-        if (line.includes('간선') && line.includes('단가')) { const c = nums.find(n => n >= 100 && n <= 3000); if (c) cache.targets.linehaul = c; }
-        if (line.includes('도급') && (line.includes('인건비') || line.includes('단가'))) { const c = nums.find(n => n >= 50 && n <= 2000); if (c) cache.targets.labor = c; }
+        if (line.includes('시간당') || line.toLowerCase().includes('upph')) { const c = nums.find(n => n >= 20 && n <= 1000); if (c) cache.targets.upph = c; }
+        if (line.includes('간선') && line.includes('단가')) { const c = nums.find(n => n >= 100 && n <= 5000); if (c) cache.targets.linehaul = c; }
+        if (line.includes('도급') && (line.includes('인건비') || line.includes('단가'))) { const c = nums.find(n => n >= 50 && n <= 3000); if (c) cache.targets.labor = c; }
       });
     });
 
-    const upphKey = Object.keys(sheets).find(k => k.includes('UPPH') && !k.includes('시간대'));
+    const upphKey = Object.keys(sheets).find(k => k.toUpperCase().includes('UPPH') && !k.includes('시간대'));
     const depKey = Object.keys(sheets).find(k => k.includes('출차'));
     const lhKey = Object.keys(sheets).find(k => k.includes('간선') && !k.includes('유닛'));
 
@@ -821,15 +874,17 @@
 
       const dateCol = findColumnIndexByKeywords(hdrRow, ['일자', '날짜', 'date']);
       const dayCol = findColumnIndexByKeywords(hdrRow, ['요일']);
-      const volCol = findColumnIndexByKeywords(hdrRow, ['물량', '처리량', '총물량']);
+      const volCol = findColumnIndexByKeywords(hdrRow, ['물량', '처리량', '총물량'], ['시간당', 'upph']);
       const unitLaborCol = findColumnIndexByKeywords(hdrRow, ['건당도급비', '건당도급', '도급단가']);
-      const totalLaborCol = findColumnIndexByKeywords(hdrRow, ['총도급비', '도급비합계', '도급비', '인건비']);
+      const totalLaborCol = findColumnIndexByKeywords(hdrRow, ['총도급비', '도급비합계', '도급비', '인건비'], ['건당']);
       const staffCol = findColumnIndexByKeywords(hdrRow, ['인원', '투입인원']);
-      const hoursCol = findColumnIndexByKeywords(hdrRow, ['공수', '근무시간', 'hours']);
+      const hoursCol = findColumnIndexByKeywords(hdrRow, ['공수', '근무시간', '투입시간', 'hours'], ['시간당', 'upph']);
+      const directUpphCol = findColumnIndexByKeywords(hdrRow, ['시간당처리량', '인당시간당', 'upph']);
 
       const lhMap = {}, depMap = {};
       if (lhKey && Array.isArray(sheets[lhKey])) {
         sheets[lhKey].forEach(r => {
+          if (!Array.isArray(r)) return;
           const k = normalizeDateKey(r[0]);
           if (k) {
             const nonEmptyNums = r.slice(1).map(parseNum).filter(n => !isNaN(n) && n > 0);
@@ -839,12 +894,16 @@
         });
       }
       if (depKey && Array.isArray(sheets[depKey])) {
-        sheets[depKey].forEach(r => { const k = normalizeDateKey(r[0]); if (k) depMap[k] = { totalCar: parseNum(r[2]) || 0, onTimeCar: parseNum(r[3]) || 0, onTimeRate: parseNum(r[7]) || 0, errors: (parseNum(r[8]) || 0) + (parseNum(r[9]) || 0), damage: parseNum(r[11]) || 0 }; });
+        sheets[depKey].forEach(r => {
+          if (!Array.isArray(r)) return;
+          const k = normalizeDateKey(r[0]);
+          if (k) depMap[k] = { totalCar: parseNum(r[2]) || 0, onTimeCar: parseNum(r[3]) || 0, onTimeRate: parseNum(r[7]) || 0, errors: (parseNum(r[8]) || 0) + (parseNum(r[9]) || 0), damage: parseNum(r[11]) || 0 };
+        });
       }
 
       const newDaily = [];
       upphRows.forEach((r, idx) => {
-        if (idx === hdrIdx) return;
+        if (!Array.isArray(r) || idx === hdrIdx) return;
         const dKey = normalizeDateKey(r[dateCol >= 0 ? dateCol : 0]);
         const vol = parseNum(r[volCol >= 0 ? volCol : 2]);
         if (!dKey || isNaN(vol) || vol <= 0) return;
@@ -852,6 +911,8 @@
         const yoil = String(r[dayCol >= 0 ? dayCol : 1] || '').trim();
         const staff = parseNum(r[staffCol >= 0 ? staffCol : 24]) || 0;
         const hours = parseNum(r[hoursCol >= 0 ? hoursCol : 29]) || 0;
+        const directUpph = directUpphCol >= 0 ? (parseNum(r[directUpphCol]) || 0) : 0;
+        const upphVal = directUpph > 0 ? directUpph : (hours > 0 ? vol / hours : 0);
 
         const explicitUnitLabor = unitLaborCol >= 0 ? parseNum(r[unitLaborCol]) : NaN;
         const rawLaborCost = parseNum(r[totalLaborCol >= 0 ? totalLaborCol : 31]);
@@ -880,7 +941,7 @@
           lbCost: Math.round(laborCost),
           linehaul: linehaulUnit > 0 ? Number(linehaulUnit.toFixed(1)) : null,
           labor: laborUnit > 0 ? Number(laborUnit.toFixed(1)) : null,
-          staff, hours, ...depObj
+          staff, hours, upphVal, ...depObj
         });
       });
 
@@ -888,6 +949,21 @@
         cache.dailyData = newDaily.sort((a, b) => a.dKey.localeCompare(b.dKey));
       }
     }
+
+    // 모든 월/주에 대해 일별 데이터 기반 메트릭을 우선 생성
+    const allYms = new Set(['2026-12', ...(cache.dailyData || []).map(d => parseYmFromDKey(d.dKey).ym)]);
+    allYms.forEach(ym => {
+      if (!cache.sheetMetrics[ym]) cache.sheetMetrics[ym] = {};
+      ['monthly', 'w1', 'w2', 'w3', 'w4', 'w5'].forEach(wk => {
+        const rows = wk === 'monthly'
+          ? (cache.dailyData || []).filter(d => parseYmFromDKey(d.dKey).ym === ym)
+          : (cache.dailyData || []).filter(d => parseYmFromDKey(d.dKey).ym === ym && d.week === wk);
+        const comp = computeMetricsFromDailyRows(rows, ym, wk);
+        if (comp && comp.vol > 0 && !cache.sheetMetrics[ym][wk]) {
+          cache.sheetMetrics[ym][wk] = comp;
+        }
+      });
+    });
 
     const activeYm = getSelectedYearMonth();
     const kpiWeekKey = Object.keys(sheets).find(k => k.includes('01_KPI_주간') || k.includes('주간'));
@@ -910,8 +986,9 @@
       const rows = sheets[unitKey], dateColMap = {}, parsedUnits = [];
       let nameColIdx = 0, avgColIdx = 1, curRegion = '';
       rows.forEach(row => {
+        if (!Array.isArray(row)) return;
         if (row.join(' ').includes('유닛') && row.join(' ').includes('평균')) {
-          row.forEach((c, idx) => { const s = String(c||'').trim(); if (s.includes('유닛')) nameColIdx=idx; else if (s.includes('평균')) avgColIdx=idx; else if (/\d{2}[-./]\d{2}[-./]\d{2}/.test(s)) dateColMap[idx]=s; });
+          row.forEach((c, idx) => { const s = String(c||'').trim(); if (s.includes('유닛')) nameColIdx=idx; else if (s.includes('평균')) avgColIdx=idx; else if (/\d{1,4}[-./]\d{1,2}[-./]\d{1,2}/.test(s)) dateColMap[idx]=s; });
           return;
         }
         const nv = String(row[nameColIdx]||'').trim(), av = parseNum(row[avgColIdx]);
@@ -1102,8 +1179,8 @@
       options: {
         responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } },
         scales: {
-          yVol: { type: 'linear', position: 'left', title: { display: true, text: '물량(건)' } },
-          yCost: { type: 'linear', position: 'right', suggestedMax: maxCost, grid: { drawOnChartArea: false }, title: { display: true, text: '단가(원/건)' } }
+          yVol: { type: 'linear', position: 'left', beginAtZero: true, title: { display: true, text: '물량(건)' } },
+          yCost: { type: 'linear', position: 'right', beginAtZero: true, suggestedMax: maxCost, grid: { drawOnChartArea: false }, title: { display: true, text: '단가(원/건)' } }
         }
       }
     });
