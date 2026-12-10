@@ -530,12 +530,12 @@
       if (!Array.isArray(r)) continue;
       const joined = r.map(cleanCellStr).join('|');
       const hasDate = joined.includes('date') || joined.includes('일자') || joined.includes('날짜');
-      const hasUnitOrUpph = joined.includes('totalunit') || joined.includes('upph') || joined.includes('도급cost') || joined.includes('도급비');
+      const hasUnitOrUpph = joined.includes('totalunit') || joined.includes('upph') || joined.includes('도급cost') || joined.includes('도급비') || joined.includes('도급');
       if (hasDate && hasUnitOrUpph) return i;
     }
     return rows.findIndex(r => Array.isArray(r) && r.some(c => {
       const s = cleanCellStr(c);
-      return s.includes('건당도급') || s.includes('도급비') || s.includes('물량') || s.includes('일자') || s.includes('upph');
+      return s.includes('건당도급') || s.includes('도급비') || s.includes('도급') || s.includes('물량') || s.includes('일자') || s.includes('upph');
     }));
   }
 
@@ -919,8 +919,15 @@
       const dateCol = findColumnIndexByKeywords(hdrRow, ['date', '일자', '날짜']);
       const dayCol = findColumnIndexByKeywords(hdrRow, ['요일']);
       const volCol = findColumnIndexByKeywords(hdrRow, ['totalunit', '물량', '처리량', '총물량'], ['시간당', 'upph']);
-      const unitLaborCol = findColumnIndexByKeywords(hdrRow, ['unit당도급비', '건당도급비', '건당도급', '도급단가', 'unit당인건비']);
-      const totalLaborCol = findColumnIndexByKeywords(hdrRow, ['총도급cost', '총도급비', '도급비합계', '도급비용', '총인건비'], ['건당', '단가', '평균', 'unit당']);
+      const unitLaborCol = findColumnIndexByKeywords(
+        hdrRow,
+        ['unit당도급비', '건당도급비', '건당도급', '도급단가', 'unit당인건비', '건당인건비', '도급건당', '인건비건당', '도급']
+      );
+      const totalLaborCol = findColumnIndexByKeywords(
+        hdrRow,
+        ['총도급cost', '총도급비', '도급비합계', '도급비용', '총인건비', '도급합계', '도급금액', '인건비합계', '도급cost'],
+        ['건당', '단가', '평균', 'unit당', '인당']
+      );
       const avgLaborCol = findColumnIndexByKeywords(hdrRow, ['인당평균도급비', '인당평균']);
       const staffCol = findColumnIndexByKeywords(hdrRow, ['총인원', '인원', '투입인원']);
       const hoursCol = findColumnIndexByKeywords(hdrRow, ['총공수', 'sub.t', '공수', '근무시간', '투입시간', 'hours'], ['시간당', 'upph']);
@@ -978,6 +985,21 @@
         } else if (kpiDay.labor !== null && kpiDay.labor !== undefined && kpiDay.labor > 0) {
           laborUnit = kpiDay.labor;
           laborCost = Math.round(laborUnit * vol);
+        }
+
+        if (laborUnit === null) {
+          const skipCols = new Set([dateCol, dayCol, volCol, staffCol, hoursCol, directUpphCol].filter(c => c >= 0));
+          for (let c = 0; c < r.length; c++) {
+            if (skipCols.has(c)) continue;
+            const rawCell = String(r[c] ?? '').trim();
+            const num = parseNum(rawCell);
+            if (isNaN(num) || num <= 0) continue;
+            if (num >= 30 && num <= 2000 && !rawCell.includes('%')) {
+              laborUnit = num;
+              laborCost = (!isNaN(rawLaborCost) && rawLaborCost > 0) ? rawLaborCost : Math.round(num * vol);
+              break;
+            }
+          }
         }
 
         const lhObj = lhMap[dKey] || { totalCost: 0, sheetUnit: 0 };
