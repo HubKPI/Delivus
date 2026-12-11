@@ -106,7 +106,7 @@
     .panel-header h2 { margin:0; font-size:15px; color:#1e3a5f; }
     .panel-header h2::before { content:"■ "; color:#3b6998; font-size:12px; }
     .panel-header .desc { margin:3px 0 0; font-size:12px; color:var(--muted); }
-    .panel-content { padding:14px 18px; flex:1; min-height:0; display:flex; flex-direction:column; overflow-y:auto; }
+    .panel-content { padding:14px 18px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
     .panel-scroll { flex:1; min-height:110px; overflow-y:auto; border:1px solid #cbd5e1; border-radius:6px; }
     .chart-wrap { position:relative; flex:1; min-height:0; width:100%; }
 
@@ -118,21 +118,17 @@
 
     .filter-bar { display:flex; gap:8px; margin-bottom:10px; flex-shrink:0; }
     .filter-bar select,.filter-bar input { padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; background:#f8fafc; }
-    .unit-chart-scroll {
-      height:210px;
-      overflow-x:auto;
-      overflow-y:hidden;
+    .unit-chart-box {
+      position:relative;
+      width:100%;
+      height:220px;
       flex-shrink:0;
       margin-bottom:10px;
       padding:8px 10px 4px;
       background:#f8fafc;
       border-radius:6px;
       border:1px solid #e2e8f0;
-    }
-    .unit-chart-inner {
-      position:relative;
-      height:100%;
-      min-width:100%;
+      overflow:hidden;
     }
   </style>
 </head>
@@ -274,7 +270,7 @@
     <div class="panel">
       <div class="panel-header">
         <h2>유닛별 건당단가 (기간별 평균 비교)</h2>
-        <p id="unitChartDesc" class="desc">전체 유닛 순위별(높은 순 → 낮은 순) 단가 비교</p>
+        <p id="unitChartDesc" class="desc">높음(붉은 계열) → 낮음(초록·파란 계열) · 한눈에 보기</p>
       </div>
       <div class="panel-content">
         <div class="filter-bar">
@@ -287,10 +283,8 @@
           </select>
           <input type="text" id="unitSearch" placeholder="유닛명 검색" oninput="renderUnitSection()" />
         </div>
-        <div class="unit-chart-scroll">
-          <div id="unitChartInner" class="unit-chart-inner">
-            <canvas id="unitChart"></canvas>
-          </div>
+        <div class="unit-chart-box">
+          <canvas id="unitChart"></canvas>
         </div>
         <div class="panel-scroll">
           <table>
@@ -409,22 +403,35 @@
     return m ? `20${m[1]}-${m[2]}` : '2026-12';
   }
 
-  // 순위별 높은 순(진함) -> 낮은 순(연함) 그라데이션 색상 생성
+  // 높은 순(붉은 계열) -> 중간(주황/연두) -> 낮은 순(초록·파란 계열) 그라데이션
+  function lerpColor(a, b, t) {
+    return {
+      r: Math.round(a.r + (b.r - a.r) * t),
+      g: Math.round(a.g + (b.g - a.g) * t),
+      b: Math.round(a.b + (b.b - a.b) * t)
+    };
+  }
+
   function getRankGradientColors(count) {
     if (count <= 0) return { bg: [], border: [] };
-    const high = { r: 29, g: 78, b: 216 };   // 진한 블루 (#1d4ed8)
-    const low  = { r: 147, g: 197, b: 253 }; // 연한 스카이블루 (#93c5fd)
+    const stops = [
+      { r: 220, g: 38,  b: 38  }, // 높음: 붉은 계열 (#dc2626)
+      { r: 245, g: 158, b: 11  }, // 중상: 주황/앰버 (#f59e0b)
+      { r: 16,  g: 185, b: 129 }, // 중하: 초록 계열 (#10b981)
+      { r: 37,  g: 99,  b: 235 }  // 낮음: 파란 계열 (#2563eb)
+    ];
+
     const bg = [];
     const border = [];
 
     for (let i = 0; i < count; i++) {
-      const t = count === 1 ? 0 : i / (count - 1);
-      const r = Math.round(high.r + (low.r - high.r) * t);
-      const g = Math.round(high.g + (low.g - high.g) * t);
-      const b = Math.round(high.b + (low.b - high.b) * t);
-      const alpha = (0.92 - 0.35 * t).toFixed(2);
-      bg.push(`rgba(${r}, ${g}, ${b}, ${alpha})`);
-      border.push(`rgb(${r}, ${g}, ${b})`);
+      const ratio = count === 1 ? 0 : i / (count - 1);
+      const scaled = ratio * (stops.length - 1);
+      const idx = Math.min(stops.length - 2, Math.floor(scaled));
+      const localT = scaled - idx;
+      const c = lerpColor(stops[idx], stops[idx + 1], localT);
+      bg.push(`rgba(${c.r}, ${c.g}, ${c.b}, 0.84)`);
+      border.push(`rgb(${c.r}, ${c.g}, ${c.b})`);
     }
     return { bg, border };
   }
@@ -848,12 +855,8 @@
 
     document.getElementById('unitTableBody').innerHTML = list.map(u => `<tr><td>${u.region}</td><td><strong>${u.name}</strong></td><td style="text-align:right;font-weight:700;">₩${u.periodAvg.toLocaleString()}</td></tr>`).join('');
 
-    // 전체 유닛 표시 및 높은 순 -> 낮은 순 그라데이션 반영
-    const inner = document.getElementById('unitChartInner');
-    const barSlotWidth = 44;
-    inner.style.width = Math.max(inner.parentElement.clientWidth - 20, list.length * barSlotWidth) + 'px';
-
     const rankColors = getRankGradientColors(list.length);
+    const dense = list.length > 20;
 
     resetChart('unitChart', {
       type:'bar',
@@ -865,13 +868,13 @@
           backgroundColor: rankColors.bg,
           borderColor: rankColors.border,
           borderWidth: 1,
-          borderRadius: 4,
+          borderRadius: 3,
           datalabels:{
-            display:true,
+            display: !dense || list.length <= 28,
             anchor:'end',
             align:'top',
             offset:1,
-            font:{weight:'bold',size:10},
+            font:{weight:'bold',size: dense ? 8 : 9},
             formatter:v => '₩' + Number(v).toLocaleString()
           }
         }]
@@ -879,11 +882,21 @@
       options:{
         responsive:true,
         maintainAspectRatio:false,
-        layout:{padding:{top:18}},
+        layout:{padding:{top:16}},
         plugins:{legend:{display:false}},
         scales:{
-          x:{ ticks:{font:{size:10},maxRotation:40,minRotation:25,autoSkip:false} },
-          y:{ beginAtZero:true, ticks:{font:{size:10},callback:v => '₩' + Number(v).toLocaleString()} }
+          x:{
+            ticks:{
+              font:{size: dense ? 8.5 : 9.5},
+              maxRotation: 55,
+              minRotation: 40,
+              autoSkip: false
+            }
+          },
+          y:{
+            beginAtZero:true,
+            ticks:{font:{size:9.5},callback:v => '₩' + Number(v).toLocaleString()}
+          }
         }
       }
     });
