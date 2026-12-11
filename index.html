@@ -72,7 +72,7 @@
     .kpi-val { font-size:21px; font-weight:800; color:#0f172a; margin-bottom:4px; letter-spacing:-0.4px; }
     .kpi-sub { font-size:11.5px; color:var(--muted); }
 
-    .grid-4 { display:grid; grid-template-columns:repeat(2,1fr); grid-auto-rows:495px; gap:16px; }
+    .grid-4 { display:grid; grid-template-columns:repeat(2,1fr); grid-auto-rows:520px; gap:16px; }
     @media (max-width:960px) { .grid-4 { grid-template-columns:1fr; grid-auto-rows:auto; } }
 
     .all-layout { display:flex; flex-direction:column; gap:18px; }
@@ -106,8 +106,8 @@
     .panel-header h2 { margin:0; font-size:15px; color:#1e3a5f; }
     .panel-header h2::before { content:"■ "; color:#3b6998; font-size:12px; }
     .panel-header .desc { margin:3px 0 0; font-size:12px; color:var(--muted); }
-    .panel-content { padding:14px 18px; flex:1; min-height:0; display:flex; flex-direction:column; }
-    .panel-scroll { flex:1; min-height:0; overflow-y:auto; border:1px solid #cbd5e1; border-radius:6px; }
+    .panel-content { padding:14px 18px; flex:1; min-height:0; display:flex; flex-direction:column; overflow-y:auto; }
+    .panel-scroll { flex:1; min-height:110px; overflow-y:auto; border:1px solid #cbd5e1; border-radius:6px; }
     .chart-wrap { position:relative; flex:1; min-height:0; width:100%; }
 
     table { width:100%; border-collapse:collapse; font-size:13px; table-layout:fixed; }
@@ -118,7 +118,22 @@
 
     .filter-bar { display:flex; gap:8px; margin-bottom:10px; flex-shrink:0; }
     .filter-bar select,.filter-bar input { padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; background:#f8fafc; }
-    .unit-chart-box { height:195px; flex-shrink:0; margin-bottom:10px; padding:8px 10px 4px; background:#f8fafc; border-radius:6px; border:1px solid #e2e8f0; }
+    .unit-chart-scroll {
+      height:210px;
+      overflow-x:auto;
+      overflow-y:hidden;
+      flex-shrink:0;
+      margin-bottom:10px;
+      padding:8px 10px 4px;
+      background:#f8fafc;
+      border-radius:6px;
+      border:1px solid #e2e8f0;
+    }
+    .unit-chart-inner {
+      position:relative;
+      height:100%;
+      min-width:100%;
+    }
   </style>
 </head>
 <body>
@@ -259,7 +274,7 @@
     <div class="panel">
       <div class="panel-header">
         <h2>유닛별 건당단가 (기간별 평균 비교)</h2>
-        <p id="unitChartDesc" class="desc"></p>
+        <p id="unitChartDesc" class="desc">전체 유닛 순위별(높은 순 → 낮은 순) 단가 비교</p>
       </div>
       <div class="panel-content">
         <div class="filter-bar">
@@ -272,7 +287,11 @@
           </select>
           <input type="text" id="unitSearch" placeholder="유닛명 검색" oninput="renderUnitSection()" />
         </div>
-        <div class="unit-chart-box"><canvas id="unitChart"></canvas></div>
+        <div class="unit-chart-scroll">
+          <div id="unitChartInner" class="unit-chart-inner">
+            <canvas id="unitChart"></canvas>
+          </div>
+        </div>
         <div class="panel-scroll">
           <table>
             <thead><tr><th style="text-align:left;">권역</th><th style="text-align:left;">유닛 이름</th><th style="text-align:right;">기간 평균단가</th></tr></thead>
@@ -290,7 +309,6 @@
     dawn: 'https://script.google.com/macros/s/AKfycbyD96pCicDoeXCykKfNdNr1PvvR2rGAzL3Y6a9Zj-D1Cr6h6DJDswkgV6lcn01SmK7J/exec'
   };
 
-  // 시트별 02_UPPH 도급 Cost 컬럼 고정 매핑
   const SHIFT_COLS = {
     day:  { hours: 30, upph: 31, lbCost: 32, lbUnit: 33, avgLb: 34 },
     dawn: { hours: 29, upph: 30, lbCost: 31, lbUnit: 32, avgLb: 33 }
@@ -391,6 +409,26 @@
     return m ? `20${m[1]}-${m[2]}` : '2026-12';
   }
 
+  // 순위별 높은 순(진함) -> 낮은 순(연함) 그라데이션 색상 생성
+  function getRankGradientColors(count) {
+    if (count <= 0) return { bg: [], border: [] };
+    const high = { r: 29, g: 78, b: 216 };   // 진한 블루 (#1d4ed8)
+    const low  = { r: 147, g: 197, b: 253 }; // 연한 스카이블루 (#93c5fd)
+    const bg = [];
+    const border = [];
+
+    for (let i = 0; i < count; i++) {
+      const t = count === 1 ? 0 : i / (count - 1);
+      const r = Math.round(high.r + (low.r - high.r) * t);
+      const g = Math.round(high.g + (low.g - high.g) * t);
+      const b = Math.round(high.b + (low.b - high.b) * t);
+      const alpha = (0.92 - 0.35 * t).toFixed(2);
+      bg.push(`rgba(${r}, ${g}, ${b}, ${alpha})`);
+      border.push(`rgb(${r}, ${g}, ${b})`);
+    }
+    return { bg, border };
+  }
+
   async function fetchShift(shiftKey) {
     const res = await fetch(API_URLS[shiftKey], { redirect: 'follow' });
     const json = await res.json();
@@ -484,7 +522,6 @@
       if (parsed.length) cache.dailyData = parsed.sort((a, b) => a.dKey.localeCompare(b.dKey));
     }
 
-    // 유닛별 건당단가 시트 탐색 및 파싱 (B열=유닛명/권역명, C열=평균, F열~=날짜별 단가)
     const unitKey =
       Object.keys(sheets).find(k => k.includes('유닛')) ||
       Object.keys(sheets).find(k => {
@@ -811,11 +848,44 @@
 
     document.getElementById('unitTableBody').innerHTML = list.map(u => `<tr><td>${u.region}</td><td><strong>${u.name}</strong></td><td style="text-align:right;font-weight:700;">₩${u.periodAvg.toLocaleString()}</td></tr>`).join('');
 
-    const top = list.slice(0, 12);
+    // 전체 유닛 표시 및 높은 순 -> 낮은 순 그라데이션 반영
+    const inner = document.getElementById('unitChartInner');
+    const barSlotWidth = 44;
+    inner.style.width = Math.max(inner.parentElement.clientWidth - 20, list.length * barSlotWidth) + 'px';
+
+    const rankColors = getRankGradientColors(list.length);
+
     resetChart('unitChart', {
       type:'bar',
-      data:{ labels:top.map(u=>u.name), datasets:[{ label:'평균단가', data:top.map(u=>u.periodAvg), backgroundColor:'rgba(59,105,152,0.78)', borderColor:'#27496d', borderWidth:1, borderRadius:4, datalabels:{display:true,anchor:'end',align:'top',offset:1,font:{weight:'bold',size:10},formatter:v=>'₩'+Number(v).toLocaleString()} }] },
-      options:{ responsive:true, maintainAspectRatio:false, layout:{padding:{top:18}}, plugins:{legend:{display:false}}, scales:{ x:{ticks:{font:{size:10},maxRotation:35}}, y:{beginAtZero:true,ticks:{font:{size:10},callback:v=>'₩'+Number(v).toLocaleString()}} } }
+      data:{
+        labels: list.map(u => u.name),
+        datasets:[{
+          label:'평균단가',
+          data: list.map(u => u.periodAvg),
+          backgroundColor: rankColors.bg,
+          borderColor: rankColors.border,
+          borderWidth: 1,
+          borderRadius: 4,
+          datalabels:{
+            display:true,
+            anchor:'end',
+            align:'top',
+            offset:1,
+            font:{weight:'bold',size:10},
+            formatter:v => '₩' + Number(v).toLocaleString()
+          }
+        }]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        layout:{padding:{top:18}},
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{ ticks:{font:{size:10},maxRotation:40,minRotation:25,autoSkip:false} },
+          y:{ beginAtZero:true, ticks:{font:{size:10},callback:v => '₩' + Number(v).toLocaleString()} }
+        }
+      }
     });
   }
 
