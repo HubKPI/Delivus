@@ -21,8 +21,9 @@
       /* 차트 선/라벨 전용: 간선 = 버건디, 도급 = 머스터드 */
       --lh-color:#a61c47;
       --lb-color:#b86b14;
-      /* 표 금액/단가: 차분한 기본 짙은 색 + 굵기 */
-      --table-num:#1e293b;
+      /* 표 전용: 차트보다 채도를 낮춘 은은한 소프트 버건디 / 소프트 머스터드 */
+      --table-lh:#8f2d4c;
+      --table-lb:#9e6a1c;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -121,10 +122,14 @@
     tbody tr:nth-child(even) { background:#f8fafc; }
     tbody tr:hover { background:#eff6ff; }
 
-    /* 표 금액/단가: 차분한 기본 짙은 색 + 굵기 */
-    .col-lh-cost, .col-lh-unit, .col-lb-cost, .col-lb-unit {
-      color:var(--table-num);
-      font-weight:700;
+    /* 표 금액/단가: 차트보다 채도를 낮춘 은은한 소프트 버건디 / 소프트 머스터드 */
+    .col-lh-cost, .col-lh-unit {
+      color:var(--table-lh);
+      font-weight:600;
+    }
+    .col-lb-cost, .col-lb-unit {
+      color:var(--table-lb);
+      font-weight:600;
     }
 
     .filter-bar { display:flex; gap:8px; margin-bottom:10px; flex-shrink:0; }
@@ -868,7 +873,6 @@
         { t:'통합 건당 도급비', v:`${(totVol ? totLb/totVol : 0).toFixed(1)} 원/건`, s:'가중평균', b:'평균', c:'neutral' }
       ].map(x => `<div class="kpi-card"><div class="kpi-top"><span class="kpi-title">${x.t}</span><span class="badge ${x.c}">${x.b}</span></div><div class="kpi-body"><div class="kpi-val">${x.v}</div><div class="kpi-sub">${x.s}</div></div></div>`).join('');
 
-      // 상단 통합 차트: 당일(파랑) / 새벽(청록) / 합산(회색) 막대 유지, 선은 버건디/머스터드
       let ds = [], useCost = true, useVol = true;
       if (currentAllSubTab === 'linehaul') {
         ds = [lineDs('당일 간선', comb.map(d=>d.dayLh), PALETTE.burgundy, PALETTE.burgundyText), lineDs('새벽 간선', comb.map(d=>d.dawnLh), PALETTE.mustard, PALETTE.mustardText), barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder)];
@@ -889,7 +893,6 @@
       document.getElementById('allDayMeta').textContent = `물량 ${dayS.vol.toLocaleString()}건 · 간선 ₩${dayS.lhCost.toLocaleString()} (건당 ₩${dayS.linehaul.toFixed(1)}) · 도급 ₩${dayS.lbCost.toLocaleString()} (건당 ₩${dayS.labor.toFixed(1)})`;
       document.getElementById('allDawnMeta').textContent = `물량 ${dawnS.vol.toLocaleString()}건 · 간선 ₩${dawnS.lhCost.toLocaleString()} (건당 ₩${dawnS.linehaul.toFixed(1)}) · 도급 ₩${dawnS.lbCost.toLocaleString()} (건당 ₩${dawnS.labor.toFixed(1)})`;
 
-      // 당일/새벽 운영 상세 막대그래프: 당일/새벽 탭과 같은 슬레이트 막대 색상 사용, 선은 버건디/머스터드
       makeCostVolChart('allDayChart', dayR, { volLabel:'당일 물량', volBg:PALETTE.volSumBg, volBorder:PALETTE.volSumBorder, targets:shiftCache.day.targets });
       makeCostVolChart('allDawnChart', dawnR, { volLabel:'새벽 물량', volBg:PALETTE.volSumBg, volBorder:PALETTE.volSumBorder, targets:shiftCache.dawn.targets });
 
