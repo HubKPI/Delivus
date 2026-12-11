@@ -18,8 +18,8 @@
       --danger-bg:#fee2e2;
       --success:#15803d;
       --success-bg:#dcfce7;
-      --lh-color:#C21850;
-      --lb-color:#D98B00;
+      --lh-color:#be185d;
+      --lb-color:#c26d00;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -302,7 +302,7 @@
     <div class="panel">
       <div class="panel-header">
         <h2>유닛별 건당단가 (기간별 평균 비교)</h2>
-        <p id="unitChartDesc" class="desc">높음(코랄 레드) → 낮음(스틸 블루) · 한눈에 보기</p>
+        <p id="unitChartDesc" class="desc">높음(소프트 코랄) → 낮음(스틸 블루) · 조화로운 톤 구분</p>
       </div>
       <div class="panel-content">
         <div class="filter-bar">
@@ -340,12 +340,18 @@
     dawn: { hours: 29, upph: 30, lbCost: 31, lbUnit: 32, avgLb: 33 }
   };
 
+  // 차분하고 조화롭게 구분되는 팔레트 (과하지 않은 채도로 막대/선 시리즈 구분)
   const PALETTE = {
-    red: '#C21850', redText: '#C21850',
-    yellow: '#D98B00', yellowText: '#D98B00',
-    volDayBg: 'rgba(59,130,246,0.34)', volDayBorder: 'rgba(59,130,246,0.72)',
-    volDawnBg: 'rgba(59,130,246,0.20)', volDawnBorder: 'rgba(59,130,246,0.58)',
-    volSumBg: 'rgba(59,130,246,0.24)', volSumBorder: 'rgba(59,130,246,0.55)'
+    red: '#be185d',
+    redText: '#9d174d',
+    yellow: '#c26d00',
+    yellowText: '#9a5500',
+    volDayBg: 'rgba(37, 99, 235, 0.52)',     // 당일 물량: 차분한 로열 블루
+    volDayBorder: 'rgba(37, 99, 235, 0.90)',
+    volDawnBg: 'rgba(13, 148, 136, 0.45)',   // 새벽 물량: 은은한 딥 틸(청록)
+    volDawnBorder: 'rgba(13, 148, 136, 0.88)',
+    volSumBg: 'rgba(71, 85, 105, 0.42)',     // 합산 물량: 차분한 슬레이트 블루그레이
+    volSumBorder: 'rgba(71, 85, 105, 0.85)'
   };
 
   let currentShift = 'day';
@@ -391,8 +397,8 @@
       const { ctx, chartArea:{ left, right }, scales:{ yCost } } = chart;
       if (!yCost) return;
       [
-        { val: chart.$targetCfg.linehaul, color:'rgba(194,24,80,0.65)' },
-        { val: chart.$targetCfg.labor, color:'rgba(217,139,0,0.65)' }
+        { val: chart.$targetCfg.linehaul, color:'rgba(190,24,93,0.58)' },
+        { val: chart.$targetCfg.labor, color:'rgba(194,109,0,0.58)' }
       ].forEach(t => {
         if (!t.val) return;
         const y = yCost.getPixelForValue(t.val);
@@ -443,12 +449,13 @@
     };
   }
 
+  // 조화로운 3단계 그라데이션: 소프트 코랄 → 쿨 슬레이트 → 스틸 블루
   function getRankGradientColors(count) {
     if (count <= 0) return { bg: [], border: [] };
     const stops = [
-      { r: 217, g: 83,  b: 79  },
-      { r: 148, g: 163, b: 184 },
-      { r: 43,  g: 108, b: 176 }
+      { r: 204, g: 92,  b: 92  },
+      { r: 120, g: 144, b: 170 },
+      { r: 59,  g: 105, b: 152 }
     ];
 
     const bg = [];
@@ -460,7 +467,7 @@
       const idx = Math.min(stops.length - 2, Math.floor(scaled));
       const localT = scaled - idx;
       const c = lerpColor(stops[idx], stops[idx + 1], localT);
-      bg.push(`rgba(${c.r}, ${c.g}, ${c.b}, 0.84)`);
+      bg.push(`rgba(${c.r}, ${c.g}, ${c.b}, 0.80)`);
       border.push(`rgb(${c.r}, ${c.g}, ${c.b})`);
     }
     return { bg, border };
@@ -786,7 +793,7 @@
 
   function barDs(label, data, bg, border, showVal = false) {
     return {
-      label, data, type:'bar', backgroundColor:bg, borderColor:border, borderWidth:1, borderRadius:5, yAxisID:'yVol', order:2,
+      label, data, type:'bar', backgroundColor:bg, borderColor:border, borderWidth:1.2, borderRadius:5, yAxisID:'yVol', order:2,
       datalabels: {
         display: showVal, align:'top', anchor:'end', offset:2, color:'#1e3a5f', font:{weight:'bold',size:10},
         formatter: v => v ? Number(v).toLocaleString() : ''
@@ -886,7 +893,7 @@
     const rows = rowsFor(currentShift, period);
     const s = summarize(rows);
 
-    document.getElementById('dailyChartDesc').textContent = `전체 물동량(연블루 막대) · 건당 간선비(목표 ₩${targets.linehaul} 점선) · 건당 도급비(목표 ₩${targets.labor} 점선)`;
+    document.getElementById('dailyChartDesc').textContent = `전체 물동량(차분한 슬레이트 막대) · 건당 간선비(목표 ₩${targets.linehaul} 점선) · 건당 도급비(목표 ₩${targets.labor} 점선)`;
 
     const pOn = s.ontime >= targets.ontime, pMis = s.misload <= targets.misload, pUp = s.upph >= targets.upph, pLh = s.linehaul <= targets.linehaul, pLb = s.labor <= targets.labor;
 
