@@ -23,9 +23,10 @@
       --lb-color:#b86b14;
       /* 표 금액/단가: 까만색 압박을 줄인 차분한 미디엄 차콜 */
       --table-num:#475569;
-      /* 열 채우기 전용: 은은한 버건디 / 머스터드 배경 */
-      --col-lh-bg:rgba(166, 28, 71, 0.06);
-      --col-lb-bg:rgba(184, 107, 20, 0.07);
+      /* 건당간선비 / 건당도급비 열 채우기: 연한 푸른색 계열 */
+      --col-unit-bg:#eff6ff;
+      --col-unit-even-bg:#e0effe;
+      --col-unit-hover-bg:#dbeafe;
       /* 일자 주말 포인트 */
       --sat-color:#1d4ed8;
       --sun-color:#dc2626;
@@ -127,31 +128,25 @@
     tbody tr:nth-child(even) { background:#f8fafc; }
     tbody tr:hover { background:#eff6ff; }
 
-    /* 표 숫자: 담백한 차콜 톤 */
+    /* 표 숫자: 까만색 쏠림을 줄인 차분한 차콜 톤 */
     td.num-muted { color:#475569; font-weight:600; }
     .col-lh-cost, .col-lh-unit, .col-lb-cost, .col-lb-unit {
       color:var(--table-num);
       font-weight:600;
     }
 
-    /* 건당간선비 / 건당도급비 열 채우기 */
-    td.cell-lh-fill {
-      background-color:var(--col-lh-bg);
-    }
+    /* 건당간선비 / 건당도급비 열: 연한 푸른색 계열 채우기 */
+    td.cell-lh-fill,
     td.cell-lb-fill {
-      background-color:var(--col-lb-bg);
+      background-color:var(--col-unit-bg);
     }
-    tbody tr:nth-child(even) td.cell-lh-fill {
-      background-color:rgba(166, 28, 71, 0.08);
-    }
+    tbody tr:nth-child(even) td.cell-lh-fill,
     tbody tr:nth-child(even) td.cell-lb-fill {
-      background-color:rgba(184, 107, 20, 0.09);
+      background-color:var(--col-unit-even-bg);
     }
-    tbody tr:hover td.cell-lh-fill {
-      background-color:rgba(166, 28, 71, 0.12);
-    }
+    tbody tr:hover td.cell-lh-fill,
     tbody tr:hover td.cell-lb-fill {
-      background-color:rgba(184, 107, 20, 0.13);
+      background-color:var(--col-unit-hover-bg);
     }
 
     /* 일자 주말 포인트 */
