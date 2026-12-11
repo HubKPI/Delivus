@@ -18,8 +18,10 @@
       --danger-bg:#fee2e2;
       --success:#15803d;
       --success-bg:#dcfce7;
-      --lh-tone:#274c77;
-      --lb-tone:#85582f;
+      --tbl-lh-main:#1d4ed8;
+      --tbl-lh-sub:#476f95;
+      --tbl-lb-main:#0f766e;
+      --tbl-lb-sub:#3b8278;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -118,10 +120,10 @@
     tbody tr:nth-child(even) { background:#f8fafc; }
     tbody tr:hover { background:#eff6ff; }
 
-    .col-lh-cost { color:var(--lh-tone); font-weight:700; }
-    .col-lh-unit { color:#4a6fa5; font-weight:600; }
-    .col-lb-cost { color:var(--lb-tone); font-weight:700; }
-    .col-lb-unit { color:#9c6f44; font-weight:600; }
+    .col-lh-cost { color:var(--tbl-lh-main); font-weight:700; }
+    .col-lh-unit { color:var(--tbl-lh-sub); font-weight:600; }
+    .col-lb-cost { color:var(--tbl-lb-main); font-weight:700; }
+    .col-lb-unit { color:var(--tbl-lb-sub); font-weight:600; }
 
     .filter-bar { display:flex; gap:8px; margin-bottom:10px; flex-shrink:0; }
     .filter-bar select,.filter-bar input { padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; background:#f8fafc; }
@@ -343,8 +345,8 @@
   };
 
   const PALETTE = {
-    red: '#274c77', redText: '#274c77',
-    yellow: '#85582f', yellowText: '#85582f',
+    red: '#e11d48', redText: '#be123c',
+    yellow: '#f59e0b', yellowText: '#b45309',
     volDayBg: 'rgba(59,130,246,0.34)', volDayBorder: 'rgba(59,130,246,0.72)',
     volDawnBg: 'rgba(59,130,246,0.20)', volDawnBorder: 'rgba(59,130,246,0.58)',
     volSumBg: 'rgba(59,130,246,0.24)', volSumBorder: 'rgba(59,130,246,0.55)'
@@ -393,8 +395,8 @@
       const { ctx, chartArea:{ left, right }, scales:{ yCost } } = chart;
       if (!yCost) return;
       [
-        { val: chart.$targetCfg.linehaul, color:'rgba(39,76,119,0.55)' },
-        { val: chart.$targetCfg.labor, color:'rgba(133,88,47,0.55)' }
+        { val: chart.$targetCfg.linehaul, color:'rgba(225,29,72,0.65)' },
+        { val: chart.$targetCfg.labor, color:'rgba(217,119,6,0.65)' }
       ].forEach(t => {
         if (!t.val) return;
         const y = yCost.getPixelForValue(t.val);
