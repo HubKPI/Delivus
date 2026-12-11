@@ -21,8 +21,8 @@
       /* 차트 선/라벨 전용: 간선 = 버건디, 도급 = 머스터드 */
       --lh-color:#a61c47;
       --lb-color:#b86b14;
-      /* 표 금액/단가: 담백한 짙은 색 */
-      --table-num:#1e293b;
+      /* 표 금액/단가: 까만색 압박을 줄인 차분한 미디엄 차콜 */
+      --table-num:#475569;
       /* 일자 주말 포인트 */
       --sat-color:#1d4ed8;
       --sun-color:#dc2626;
@@ -124,10 +124,11 @@
     tbody tr:nth-child(even) { background:#f8fafc; }
     tbody tr:hover { background:#eff6ff; }
 
-    /* 표 금액/단가: 담백한 짙은 색 + 굵기 */
+    /* 표 숫자: 까만색 쏠림을 줄인 차분한 차콜 톤 */
+    td.num-muted { color:#475569; font-weight:600; }
     .col-lh-cost, .col-lh-unit, .col-lb-cost, .col-lb-unit {
       color:var(--table-num);
-      font-weight:700;
+      font-weight:600;
     }
 
     /* 일자 주말 포인트 */
@@ -472,7 +473,7 @@
 
   function formatDateCell(d) {
     const cls = getWeekendClass(d);
-    return cls ? `<strong class="${cls}">${d.date}</strong>` : `<strong>${d.date}</strong>`;
+    return cls ? `<strong class="${cls}">${d.date}</strong>` : `<span class="num-muted">${d.date}</span>`;
   }
 
   function lerpColor(a, b, t) {
@@ -864,7 +865,7 @@
       return `
         <tr>
           <td>${formatDateCell(d)}</td>
-          <td style="text-align:right;">${d.vol.toLocaleString()} 건</td>
+          <td class="num-muted" style="text-align:right;">${d.vol.toLocaleString()} 건</td>
           <td style="text-align:right;"><span class="col-lh-cost">${lhDaily > 0 ? '₩'+lhDaily.toLocaleString() : '-'}</span></td>
           <td style="text-align:right;"><span class="col-lh-unit">${d.linehaul!==null && d.linehaul!==undefined ? '₩'+Number(d.linehaul).toFixed(1) : '-'}</span></td>
           <td style="text-align:right;"><span class="col-lb-cost">${lbDaily > 0 ? '₩'+lbDaily.toLocaleString() : '-'}</span></td>
@@ -948,7 +949,7 @@
       ['비용','간선 건당단가',`${targets.linehaul} 원/건`,`${s.linehaul.toFixed(1)} 원/건`,pLh],
       ['비용','Unit당 도급 인건비',`${targets.labor} 원/건`,`${s.labor.toFixed(1)} 원/건`,pLb],
       ['보조','허브 귀책 파손','-',`${s.damage} 건`,null]
-    ].map(([cat,name,t,a,ok]) => `<tr><td>${cat}</td><td><strong>${name}</strong></td><td style="text-align:right;">${t}</td><td style="text-align:right;"><strong>${a}</strong></td><td style="text-align:center;">${ok===null?'<span class="badge neutral">-</span>':`<span class="badge ${ok?'ok':'miss'}">${ok?'달성':'미달'}</span>`}</td></tr>`).join('');
+    ].map(([cat,name,t,a,ok]) => `<tr><td class="num-muted">${cat}</td><td class="num-muted">${name}</td><td class="num-muted" style="text-align:right;">${t}</td><td class="num-muted" style="text-align:right;">${a}</td><td style="text-align:center;">${ok===null?'<span class="badge neutral">-</span>':`<span class="badge ${ok?'ok':'miss'}">${ok?'달성':'미달'}</span>`}</td></tr>`).join('');
 
     document.getElementById('dailyTableBody').innerHTML = renderShiftDailyCostRows(rows);
 
@@ -973,7 +974,7 @@
     }).filter(u => u.periodAvg >= 0 && (region === 'ALL' || u.region === region) && (!kw || u.name.toLowerCase().includes(kw)))
       .sort((a,b) => b.periodAvg - a.periodAvg);
 
-    document.getElementById('unitTableBody').innerHTML = list.map(u => `<tr><td>${u.region}</td><td><strong>${u.name}</strong></td><td style="text-align:right;font-weight:700;">₩${u.periodAvg.toLocaleString()}</td></tr>`).join('');
+    document.getElementById('unitTableBody').innerHTML = list.map(u => `<tr><td class="num-muted">${u.region}</td><td class="num-muted">${u.name}</td><td class="num-muted" style="text-align:right;">₩${u.periodAvg.toLocaleString()}</td></tr>`).join('');
 
     const rankColors = getRankGradientColors(list.length);
     const dense = list.length > 20;
