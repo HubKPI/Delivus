@@ -18,9 +18,9 @@
       --danger-bg:#fee2e2;
       --success:#15803d;
       --success-bg:#dcfce7;
-      /* 간선 = 버건디, 도급 = 머스터드 */
-      --lh-color:#881337;
-      --lb-color:#b47b08;
+      /* 간선 = 선명도를 살짝 살린 버건디, 도급 = 붉은기 섞인 오커 머스터드 */
+      --lh-color:#a61c47;
+      --lb-color:#b86b14;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -341,14 +341,14 @@
     dawn: { hours: 29, upph: 30, lbCost: 31, lbUnit: 32, avgLb: 33 }
   };
 
-  // 간선 = 버건디 계열, 도급 = 머스터드 계열
+  // 간선 = 버건디(과하지 않게 살짝 밝힌 와인/버건디), 도급 = 머스터드(노란끼를 줄이고 차분한 오커 톤)
   const PALETTE = {
-    burgundy: '#881337',
-    burgundyText: '#700e2c',
-    burgundyLineDash: 'rgba(136, 19, 55, 0.55)',
-    mustard: '#b47b08',
-    mustardText: '#8f6004',
-    mustardLineDash: 'rgba(180, 123, 8, 0.58)',
+    burgundy: '#a61c47',
+    burgundyText: '#851336',
+    burgundyLineDash: 'rgba(166, 28, 71, 0.48)',
+    mustard: '#b86b14',
+    mustardText: '#8c4f0a',
+    mustardLineDash: 'rgba(184, 107, 20, 0.50)',
     volDayBg: 'rgba(37, 99, 235, 0.52)',
     volDayBorder: 'rgba(37, 99, 235, 0.90)',
     volDawnBg: 'rgba(13, 148, 136, 0.45)',
