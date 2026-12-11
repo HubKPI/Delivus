@@ -18,6 +18,8 @@
       --danger-bg:#fee2e2;
       --success:#15803d;
       --success-bg:#dcfce7;
+      --lh-tone:#274c77;
+      --lb-tone:#85582f;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -116,6 +118,11 @@
     tbody tr:nth-child(even) { background:#f8fafc; }
     tbody tr:hover { background:#eff6ff; }
 
+    .col-lh-cost { color:var(--lh-tone); font-weight:700; }
+    .col-lh-unit { color:#4a6fa5; font-weight:600; }
+    .col-lb-cost { color:var(--lb-tone); font-weight:700; }
+    .col-lb-unit { color:#9c6f44; font-weight:600; }
+
     .filter-bar { display:flex; gap:8px; margin-bottom:10px; flex-shrink:0; }
     .filter-bar select,.filter-bar input { padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; background:#f8fafc; }
     .unit-chart-box {
@@ -193,17 +200,17 @@
             <div class="chart-wrap"><canvas id="allDayChart"></canvas></div>
           </div>
           <div class="split-table-box">
-            <p class="sub-caption">당일 일별 집계 (건당 및 일간 간선·도급비)</p>
+            <p class="sub-caption">당일 일별 집계 (일간·건당 간선비 / 일간·건당 도급비)</p>
             <div class="panel-scroll">
               <table>
                 <thead>
                   <tr>
-                    <th style="text-align:left;width:16%;">일자</th>
-                    <th style="text-align:right;width:16%;">당일물량</th>
-                    <th style="text-align:right;width:15%;">건당간선비</th>
+                    <th style="text-align:left;width:15%;">일자</th>
+                    <th style="text-align:right;width:15%;">당일물량</th>
                     <th style="text-align:right;width:19%;">일간 간선비</th>
-                    <th style="text-align:right;width:15%;">건당도급비</th>
-                    <th style="text-align:right;width:19%;">일간 도급비</th>
+                    <th style="text-align:right;width:15%;">건당간선비</th>
+                    <th style="text-align:right;width:20%;">일간 도급비</th>
+                    <th style="text-align:right;width:16%;">건당도급비</th>
                   </tr>
                 </thead>
                 <tbody id="allDayTableBody"></tbody>
@@ -224,17 +231,17 @@
             <div class="chart-wrap"><canvas id="allDawnChart"></canvas></div>
           </div>
           <div class="split-table-box">
-            <p class="sub-caption">새벽 일별 집계 (건당 및 일간 간선·도급비)</p>
+            <p class="sub-caption">새벽 일별 집계 (일간·건당 간선비 / 일간·건당 도급비)</p>
             <div class="panel-scroll">
               <table>
                 <thead>
                   <tr>
-                    <th style="text-align:left;width:16%;">일자</th>
-                    <th style="text-align:right;width:16%;">새벽물량</th>
-                    <th style="text-align:right;width:15%;">건당간선비</th>
+                    <th style="text-align:left;width:15%;">일자</th>
+                    <th style="text-align:right;width:15%;">새벽물량</th>
                     <th style="text-align:right;width:19%;">일간 간선비</th>
-                    <th style="text-align:right;width:15%;">건당도급비</th>
-                    <th style="text-align:right;width:19%;">일간 도급비</th>
+                    <th style="text-align:right;width:15%;">건당간선비</th>
+                    <th style="text-align:right;width:20%;">일간 도급비</th>
+                    <th style="text-align:right;width:16%;">건당도급비</th>
                   </tr>
                 </thead>
                 <tbody id="allDawnTableBody"></tbody>
@@ -273,19 +280,19 @@
     <div class="panel">
       <div class="panel-header">
         <h2>일별 물동량 및 간선·도급비 상세</h2>
-        <p class="desc">일별 건당단가 및 일간 총액 내역</p>
+        <p class="desc">일간·건당 간선비 및 일간·건당 도급비 내역</p>
       </div>
       <div class="panel-content">
         <div class="panel-scroll">
           <table>
             <thead>
               <tr>
-                <th style="text-align:left;width:16%;">일자</th>
-                <th style="text-align:right;width:16%;">전체물량</th>
-                <th style="text-align:right;width:15%;">건당간선비</th>
+                <th style="text-align:left;width:15%;">일자</th>
+                <th style="text-align:right;width:15%;">전체물량</th>
                 <th style="text-align:right;width:19%;">일간 간선비</th>
-                <th style="text-align:right;width:15%;">건당도급비</th>
-                <th style="text-align:right;width:19%;">일간 도급비</th>
+                <th style="text-align:right;width:15%;">건당간선비</th>
+                <th style="text-align:right;width:20%;">일간 도급비</th>
+                <th style="text-align:right;width:16%;">건당도급비</th>
               </tr>
             </thead>
             <tbody id="dailyTableBody"></tbody>
@@ -336,8 +343,8 @@
   };
 
   const PALETTE = {
-    red: '#e11d48', redText: '#be123c',
-    yellow: '#f59e0b', yellowText: '#b45309',
+    red: '#274c77', redText: '#274c77',
+    yellow: '#85582f', yellowText: '#85582f',
     volDayBg: 'rgba(59,130,246,0.34)', volDayBorder: 'rgba(59,130,246,0.72)',
     volDawnBg: 'rgba(59,130,246,0.20)', volDawnBorder: 'rgba(59,130,246,0.58)',
     volSumBg: 'rgba(59,130,246,0.24)', volSumBorder: 'rgba(59,130,246,0.55)'
@@ -386,8 +393,8 @@
       const { ctx, chartArea:{ left, right }, scales:{ yCost } } = chart;
       if (!yCost) return;
       [
-        { val: chart.$targetCfg.linehaul, color:'rgba(225,29,72,0.65)' },
-        { val: chart.$targetCfg.labor, color:'rgba(217,119,6,0.65)' }
+        { val: chart.$targetCfg.linehaul, color:'rgba(39,76,119,0.55)' },
+        { val: chart.$targetCfg.labor, color:'rgba(133,88,47,0.55)' }
       ].forEach(t => {
         if (!t.val) return;
         const y = yCost.getPixelForValue(t.val);
@@ -820,10 +827,10 @@
         <tr>
           <td><strong>${d.date}</strong></td>
           <td style="text-align:right;">${d.vol.toLocaleString()} 건</td>
-          <td style="text-align:right;"><b style="color:${PALETTE.redText};">${d.linehaul!==null && d.linehaul!==undefined ? '₩'+Number(d.linehaul).toFixed(1) : '-'}</b></td>
-          <td style="text-align:right;"><b style="color:${PALETTE.redText};">${lhDaily > 0 ? '₩'+lhDaily.toLocaleString() : '-'}</b></td>
-          <td style="text-align:right;"><b style="color:${PALETTE.yellowText};">${d.labor!==null && d.labor!==undefined ? '₩'+Number(d.labor).toFixed(1) : '-'}</b></td>
-          <td style="text-align:right;"><b style="color:${PALETTE.yellowText};">${lbDaily > 0 ? '₩'+lbDaily.toLocaleString() : '-'}</b></td>
+          <td style="text-align:right;"><span class="col-lh-cost">${lhDaily > 0 ? '₩'+lhDaily.toLocaleString() : '-'}</span></td>
+          <td style="text-align:right;"><span class="col-lh-unit">${d.linehaul!==null && d.linehaul!==undefined ? '₩'+Number(d.linehaul).toFixed(1) : '-'}</span></td>
+          <td style="text-align:right;"><span class="col-lb-cost">${lbDaily > 0 ? '₩'+lbDaily.toLocaleString() : '-'}</span></td>
+          <td style="text-align:right;"><span class="col-lb-unit">${d.labor!==null && d.labor!==undefined ? '₩'+Number(d.labor).toFixed(1) : '-'}</span></td>
         </tr>
       `;
     }).join('');
@@ -867,8 +874,8 @@
       if (useCost) scales.yCost = { type:'linear', position:useVol?'right':'left', beginAtZero:true, grid:{drawOnChartArea:!useVol}, title:{display:true,text:'단가(원/건)'} };
       resetChart('allHeroChart', { type:'bar', data:{ labels:comb.map(d=>d.date), datasets:ds }, options:{ responsive:true, maintainAspectRatio:false, layout:{padding:{top:22}}, scales } });
 
-      document.getElementById('allDayMeta').textContent = `물량 ${dayS.vol.toLocaleString()}건 · 간선 ₩${dayS.linehaul.toFixed(1)} (₩${dayS.lhCost.toLocaleString()}) · 도급 ₩${dayS.labor.toFixed(1)} (₩${dayS.lbCost.toLocaleString()})`;
-      document.getElementById('allDawnMeta').textContent = `물량 ${dawnS.vol.toLocaleString()}건 · 간선 ₩${dawnS.linehaul.toFixed(1)} (₩${dawnS.lhCost.toLocaleString()}) · 도급 ₩${dawnS.labor.toFixed(1)} (₩${dawnS.lbCost.toLocaleString()})`;
+      document.getElementById('allDayMeta').textContent = `물량 ${dayS.vol.toLocaleString()}건 · 간선 ₩${dayS.lhCost.toLocaleString()} (건당 ₩${dayS.linehaul.toFixed(1)}) · 도급 ₩${dayS.lbCost.toLocaleString()} (건당 ₩${dayS.labor.toFixed(1)})`;
+      document.getElementById('allDawnMeta').textContent = `물량 ${dawnS.vol.toLocaleString()}건 · 간선 ₩${dawnS.lhCost.toLocaleString()} (건당 ₩${dawnS.linehaul.toFixed(1)}) · 도급 ₩${dawnS.lbCost.toLocaleString()} (건당 ₩${dawnS.labor.toFixed(1)})`;
       makeCostVolChart('allDayChart', dayR, { volLabel:'당일 물량', volBg:PALETTE.volDayBg, volBorder:PALETTE.volDayBorder, targets:shiftCache.day.targets });
       makeCostVolChart('allDawnChart', dawnR, { volLabel:'새벽 물량', volBg:PALETTE.volDawnBg, volBorder:PALETTE.volDawnBorder, targets:shiftCache.dawn.targets });
 
