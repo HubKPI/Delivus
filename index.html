@@ -18,8 +18,9 @@
       --danger-bg:#fee2e2;
       --success:#15803d;
       --success-bg:#dcfce7;
-      --lh-color:#be185d;
-      --lb-color:#c26d00;
+      /* 간선 = 버건디, 도급 = 머스터드 */
+      --lh-color:#881337;
+      --lb-color:#b47b08;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -340,17 +341,19 @@
     dawn: { hours: 29, upph: 30, lbCost: 31, lbUnit: 32, avgLb: 33 }
   };
 
-  // 차분하고 조화롭게 구분되는 팔레트 (과하지 않은 채도로 막대/선 시리즈 구분)
+  // 간선 = 버건디 계열, 도급 = 머스터드 계열
   const PALETTE = {
-    red: '#be185d',
-    redText: '#9d174d',
-    yellow: '#c26d00',
-    yellowText: '#9a5500',
-    volDayBg: 'rgba(37, 99, 235, 0.52)',     // 당일 물량: 차분한 로열 블루
+    burgundy: '#881337',
+    burgundyText: '#700e2c',
+    burgundyLineDash: 'rgba(136, 19, 55, 0.55)',
+    mustard: '#b47b08',
+    mustardText: '#8f6004',
+    mustardLineDash: 'rgba(180, 123, 8, 0.58)',
+    volDayBg: 'rgba(37, 99, 235, 0.52)',
     volDayBorder: 'rgba(37, 99, 235, 0.90)',
-    volDawnBg: 'rgba(13, 148, 136, 0.45)',   // 새벽 물량: 은은한 딥 틸(청록)
+    volDawnBg: 'rgba(13, 148, 136, 0.45)',
     volDawnBorder: 'rgba(13, 148, 136, 0.88)',
-    volSumBg: 'rgba(71, 85, 105, 0.42)',     // 합산 물량: 차분한 슬레이트 블루그레이
+    volSumBg: 'rgba(71, 85, 105, 0.42)',
     volSumBorder: 'rgba(71, 85, 105, 0.85)'
   };
 
@@ -397,8 +400,8 @@
       const { ctx, chartArea:{ left, right }, scales:{ yCost } } = chart;
       if (!yCost) return;
       [
-        { val: chart.$targetCfg.linehaul, color:'rgba(190,24,93,0.58)' },
-        { val: chart.$targetCfg.labor, color:'rgba(194,109,0,0.58)' }
+        { val: chart.$targetCfg.linehaul, color: PALETTE.burgundyLineDash },
+        { val: chart.$targetCfg.labor, color: PALETTE.mustardLineDash }
       ].forEach(t => {
         if (!t.val) return;
         const y = yCost.getPixelForValue(t.val);
@@ -449,7 +452,6 @@
     };
   }
 
-  // 조화로운 3단계 그라데이션: 소프트 코랄 → 쿨 슬레이트 → 스틸 블루
   function getRankGradientColors(count) {
     if (count <= 0) return { bg: [], border: [] };
     const stops = [
@@ -808,8 +810,8 @@
       data:{
         labels: rows.map(d => d.date),
         datasets:[
-          lineDs(`건당 간선비 (목표 ₩${opts.targets.linehaul})`, rows.map(d => d.linehaul), PALETTE.red, PALETTE.redText),
-          lineDs(`건당 도급비 (목표 ₩${opts.targets.labor})`, rows.map(d => d.labor), PALETTE.yellow, PALETTE.yellowText),
+          lineDs(`건당 간선비 (목표 ₩${opts.targets.linehaul})`, rows.map(d => d.linehaul), PALETTE.burgundy, PALETTE.burgundyText),
+          lineDs(`건당 도급비 (목표 ₩${opts.targets.labor})`, rows.map(d => d.labor), PALETTE.mustard, PALETTE.mustardText),
           barDs(opts.volLabel, rows.map(d => d.vol), opts.volBg, opts.volBorder)
         ]
       },
@@ -864,14 +866,14 @@
 
       let ds = [], useCost = true, useVol = true;
       if (currentAllSubTab === 'linehaul') {
-        ds = [lineDs('당일 간선', comb.map(d=>d.dayLh), PALETTE.red, PALETTE.redText), lineDs('새벽 간선', comb.map(d=>d.dawnLh), PALETTE.yellow, PALETTE.yellowText), barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder)];
+        ds = [lineDs('당일 간선', comb.map(d=>d.dayLh), PALETTE.burgundy, PALETTE.burgundyText), lineDs('새벽 간선', comb.map(d=>d.dawnLh), PALETTE.mustard, PALETTE.mustardText), barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder)];
       } else if (currentAllSubTab === 'labor') {
-        ds = [lineDs('당일 도급', comb.map(d=>d.dayLb), PALETTE.red, PALETTE.redText), lineDs('새벽 도급', comb.map(d=>d.dawnLb), PALETTE.yellow, PALETTE.yellowText), barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder)];
+        ds = [lineDs('당일 도급', comb.map(d=>d.dayLb), PALETTE.burgundy, PALETTE.burgundyText), lineDs('새벽 도급', comb.map(d=>d.dawnLb), PALETTE.mustard, PALETTE.mustardText), barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder)];
       } else if (currentAllSubTab === 'volume') {
         useCost = false;
         ds = [barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, true), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, true), barDs('합산 물량', comb.map(d=>d.vol), PALETTE.volSumBg, PALETTE.volSumBorder, true)];
       } else {
-        ds = [lineDs('통합 건당간선비', comb.map(d=>d.linehaul), PALETTE.red, PALETTE.redText), lineDs('통합 건당도급비', comb.map(d=>d.labor), PALETTE.yellow, PALETTE.yellowText), barDs('합산 물량', comb.map(d=>d.vol), PALETTE.volSumBg, PALETTE.volSumBorder)];
+        ds = [lineDs('통합 건당간선비', comb.map(d=>d.linehaul), PALETTE.burgundy, PALETTE.burgundyText), lineDs('통합 건당도급비', comb.map(d=>d.labor), PALETTE.mustard, PALETTE.mustardText), barDs('합산 물량', comb.map(d=>d.vol), PALETTE.volSumBg, PALETTE.volSumBorder)];
       }
 
       const scales = {};
@@ -893,7 +895,7 @@
     const rows = rowsFor(currentShift, period);
     const s = summarize(rows);
 
-    document.getElementById('dailyChartDesc').textContent = `전체 물동량(차분한 슬레이트 막대) · 건당 간선비(목표 ₩${targets.linehaul} 점선) · 건당 도급비(목표 ₩${targets.labor} 점선)`;
+    document.getElementById('dailyChartDesc').textContent = `전체 물동량(차분한 슬레이트 막대) · 건당 간선비(버건디 · 목표 ₩${targets.linehaul} 점선) · 건당 도급비(머스터드 · 목표 ₩${targets.labor} 점선)`;
 
     const pOn = s.ontime >= targets.ontime, pMis = s.misload <= targets.misload, pUp = s.upph >= targets.upph, pLh = s.linehaul <= targets.linehaul, pLb = s.labor <= targets.labor;
 
