@@ -18,8 +18,8 @@
       --danger-bg:#fee2e2;
       --success:#15803d;
       --success-bg:#dcfce7;
-      --tbl-lh:#315FAD;
-      --tbl-lb:#168477;
+      --lh-color:#C21850;
+      --lb-color:#D98B00;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -118,8 +118,8 @@
     tbody tr:nth-child(even) { background:#f8fafc; }
     tbody tr:hover { background:#eff6ff; }
 
-    .col-lh-cost, .col-lh-unit { color:var(--tbl-lh); font-weight:700; }
-    .col-lb-cost, .col-lb-unit { color:var(--tbl-lb); font-weight:700; }
+    .col-lh-cost, .col-lh-unit { color:var(--lh-color); font-weight:700; }
+    .col-lb-cost, .col-lb-unit { color:var(--lb-color); font-weight:700; }
 
     .filter-bar { display:flex; gap:8px; margin-bottom:10px; flex-shrink:0; }
     .filter-bar select,.filter-bar input { padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; background:#f8fafc; }
@@ -341,8 +341,8 @@
   };
 
   const PALETTE = {
-    red: '#e11d48', redText: '#be123c',
-    yellow: '#f59e0b', yellowText: '#b45309',
+    red: '#C21850', redText: '#C21850',
+    yellow: '#D98B00', yellowText: '#D98B00',
     volDayBg: 'rgba(59,130,246,0.34)', volDayBorder: 'rgba(59,130,246,0.72)',
     volDawnBg: 'rgba(59,130,246,0.20)', volDawnBorder: 'rgba(59,130,246,0.58)',
     volSumBg: 'rgba(59,130,246,0.24)', volSumBorder: 'rgba(59,130,246,0.55)'
@@ -391,8 +391,8 @@
       const { ctx, chartArea:{ left, right }, scales:{ yCost } } = chart;
       if (!yCost) return;
       [
-        { val: chart.$targetCfg.linehaul, color:'rgba(225,29,72,0.65)' },
-        { val: chart.$targetCfg.labor, color:'rgba(217,119,6,0.65)' }
+        { val: chart.$targetCfg.linehaul, color:'rgba(194,24,80,0.65)' },
+        { val: chart.$targetCfg.labor, color:'rgba(217,139,0,0.65)' }
       ].forEach(t => {
         if (!t.val) return;
         const y = yCost.getPixelForValue(t.val);
