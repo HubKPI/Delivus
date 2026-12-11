@@ -21,9 +21,11 @@
       /* 차트 선/라벨 전용: 간선 = 버건디, 도급 = 머스터드 */
       --lh-color:#a61c47;
       --lb-color:#b86b14;
-      /* 표 전용: 차트보다 채도를 낮춘 은은한 소프트 버건디 / 소프트 머스터드 */
-      --table-lh:#8f2d4c;
-      --table-lb:#9e6a1c;
+      /* 표 금액/단가: 담백한 짙은 색 */
+      --table-num:#1e293b;
+      /* 일자 주말 포인트 */
+      --sat-color:#1d4ed8;
+      --sun-color:#dc2626;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -122,15 +124,15 @@
     tbody tr:nth-child(even) { background:#f8fafc; }
     tbody tr:hover { background:#eff6ff; }
 
-    /* 표 금액/단가: 차트보다 채도를 낮춘 은은한 소프트 버건디 / 소프트 머스터드 */
-    .col-lh-cost, .col-lh-unit {
-      color:var(--table-lh);
-      font-weight:600;
+    /* 표 금액/단가: 담백한 짙은 색 + 굵기 */
+    .col-lh-cost, .col-lh-unit, .col-lb-cost, .col-lb-unit {
+      color:var(--table-num);
+      font-weight:700;
     }
-    .col-lb-cost, .col-lb-unit {
-      color:var(--table-lb);
-      font-weight:600;
-    }
+
+    /* 일자 주말 포인트 */
+    .date-sat { color:var(--sat-color); font-weight:700; }
+    .date-sun { color:var(--sun-color); font-weight:700; }
 
     .filter-bar { display:flex; gap:8px; margin-bottom:10px; flex-shrink:0; }
     .filter-bar select,.filter-bar input { padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; background:#f8fafc; }
@@ -451,6 +453,26 @@
   function ymOf(dKey) {
     const m = String(dKey || '').match(/^(\d{2})-(\d{2})-(\d{2})$/);
     return m ? `20${m[1]}-${m[2]}` : '2026-12';
+  }
+
+  function getWeekendClass(d) {
+    const label = String(d?.date || '');
+    if (label.includes('(토)')) return 'date-sat';
+    if (label.includes('(일)')) return 'date-sun';
+    if (d?.dKey) {
+      const dt = new Date(`20${d.dKey}T00:00:00`);
+      if (!Number.isNaN(dt.getTime())) {
+        const day = dt.getDay();
+        if (day === 6) return 'date-sat';
+        if (day === 0) return 'date-sun';
+      }
+    }
+    return '';
+  }
+
+  function formatDateCell(d) {
+    const cls = getWeekendClass(d);
+    return cls ? `<strong class="${cls}">${d.date}</strong>` : `<strong>${d.date}</strong>`;
   }
 
   function lerpColor(a, b, t) {
@@ -841,7 +863,7 @@
       const lbDaily = getDailyLbCost(d);
       return `
         <tr>
-          <td><strong>${d.date}</strong></td>
+          <td>${formatDateCell(d)}</td>
           <td style="text-align:right;">${d.vol.toLocaleString()} 건</td>
           <td style="text-align:right;"><span class="col-lh-cost">${lhDaily > 0 ? '₩'+lhDaily.toLocaleString() : '-'}</span></td>
           <td style="text-align:right;"><span class="col-lh-unit">${d.linehaul!==null && d.linehaul!==undefined ? '₩'+Number(d.linehaul).toFixed(1) : '-'}</span></td>
