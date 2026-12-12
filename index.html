@@ -93,7 +93,7 @@
     @media (max-width:960px) {
       .grid-4 { grid-template-columns:1fr; grid-auto-rows:auto; }
       .grid-4 > .panel { height:auto; min-height:360px; }
-      .grid-4 > .panel .chart-wrap { min-height:240px; flex:none; height:240px; }
+      .grid-4 > .panel .chart-wrap { min-height:250px; flex:none; height:250px; }
       .grid-4 > .panel .panel-scroll { max-height:260px; flex:none; }
     }
 
@@ -120,9 +120,9 @@
 
     @media (max-width:960px) {
       .all-hero-panel { height:auto; min-height:340px; }
-      .all-hero-panel .chart-wrap { flex:none; height:240px; }
+      .all-hero-panel .chart-wrap { flex:none; height:250px; }
       .shift-split-grid { grid-template-columns:1fr; height:auto; padding:12px 14px; gap:14px; }
-      .split-chart-box { height:240px; }
+      .split-chart-box { height:250px; }
       .split-table-box { height:250px; }
     }
 
@@ -230,7 +230,7 @@
       }
 
       .filter-bar { flex-direction:column; gap:6px; }
-      .unit-chart-box { height:200px; padding:6px 6px 2px; }
+      .unit-chart-box { height:210px; padding:6px 6px 2px; }
     }
   </style>
 </head>
@@ -605,20 +605,23 @@
     return 0;
   }
 
-  function syncMobileScrollWidth(canvasId, count, perItemPx, thresholdCount) {
+  function prepareScrollableCanvas(canvasId, count, perItemPx) {
     const canvas = document.getElementById(canvasId);
-    if (!canvas) return;
-    const parent = canvas.parentElement;
-    if (isMobileView() && count > thresholdCount) {
-      const targetW = count * perItemPx;
+    if (!canvas) return false;
+    const wrap = canvas.parentElement;
+    if (isMobileView() && count > 0) {
+      const targetW = Math.max(wrap ? wrap.clientWidth : 320, count * perItemPx);
+      const targetH = wrap ? (wrap.clientHeight || 250) : 250;
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
       canvas.style.width = `${targetW}px`;
-      canvas.style.maxWidth = 'none';
-      canvas.style.height = parent ? `${parent.clientHeight || 240}px` : '240px';
-    } else {
-      canvas.style.width = '100%';
-      canvas.style.maxWidth = '100%';
-      canvas.style.height = '100%';
+      canvas.style.height = `${targetH}px`;
+      canvas.width = Math.round(targetW * dpr);
+      canvas.height = Math.round(targetH * dpr);
+      return true;
     }
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    return false;
   }
 
   async function fetchShift(shiftKey) {
@@ -913,12 +916,17 @@
   }
 
   let charts = {};
-  const resetChart = (id, cfg) => {
+  const resetChart = (id, cfg, manualSize = false) => {
     if (charts[id]) charts[id].destroy();
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     charts[id] = new Chart(document.getElementById(id), {
       ...cfg,
-      options: { ...cfg.options, devicePixelRatio: dpr }
+      options: {
+        ...cfg.options,
+        responsive: !manualSize,
+        maintainAspectRatio: false,
+        devicePixelRatio: dpr
+      }
     });
     return charts[id];
   };
@@ -946,7 +954,7 @@
   }
 
   function makeCostVolChart(id, rows, opts) {
-    syncMobileScrollWidth(id, rows.length, 52, 7);
+    const manualSize = prepareScrollableCanvas(id, rows.length, 62);
     const maxCost = Math.max(680, ...rows.map(d => Math.max(d.linehaul || 0, d.labor || 0)), (opts.targets?.linehaul || 0) + 120, (opts.targets?.labor || 0) + 120) + 120;
     const c = resetChart(id, {
       type:'bar',
@@ -959,13 +967,14 @@
         ]
       },
       options:{
-        responsive:true, maintainAspectRatio:false, layout:{padding:{top:20}},
+        layout:{padding:{top:20}},
         scales:{
+          x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 0 } },
           yVol:{ type:'linear', position:'left', beginAtZero:true, title:{display:true,text:'물량(건)'} },
           yCost:{ type:'linear', position:'right', beginAtZero:true, suggestedMax:maxCost, grid:{drawOnChartArea:false}, title:{display:true,text:'단가(원/건)'} }
         }
       }
-    });
+    }, manualSize);
     c.$targetCfg = opts.targets;
   }
 
@@ -1019,11 +1028,13 @@
         ds = [lineDs('통합 건당간선비', comb.map(d=>d.linehaul), PALETTE.burgundy, PALETTE.burgundyText), lineDs('통합 건당도급비', comb.map(d=>d.labor), PALETTE.mustard, PALETTE.mustardText), barDs('합산 물량', comb.map(d=>d.vol), PALETTE.volSumBg, PALETTE.volSumBorder)];
       }
 
-      syncMobileScrollWidth('allHeroChart', comb.length, 54, 7);
-      const scales = {};
+      const manualHero = prepareScrollableCanvas('allHeroChart', comb.length, 64);
+      const scales = {
+        x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 0 } }
+      };
       if (useVol) scales.yVol = { type:'linear', position:'left', beginAtZero:true, title:{display:true,text:'물량(건)'} };
       if (useCost) scales.yCost = { type:'linear', position:useVol?'right':'left', beginAtZero:true, grid:{drawOnChartArea:!useVol}, title:{display:true,text:'단가(원/건)'} };
-      resetChart('allHeroChart', { type:'bar', data:{ labels:comb.map(d=>d.date), datasets:ds }, options:{ responsive:true, maintainAspectRatio:false, layout:{padding:{top:22}}, scales } });
+      resetChart('allHeroChart', { type:'bar', data:{ labels:comb.map(d=>d.date), datasets:ds }, options:{ layout:{padding:{top:22}}, scales } }, manualHero);
 
       document.getElementById('allDayMeta').textContent = `물량 ${dayS.vol.toLocaleString()}건 · 간선 ₩${dayS.lhCost.toLocaleString()} (건당 ₩${dayS.linehaul.toFixed(1)}) · 도급 ₩${dayS.lbCost.toLocaleString()} (건당 ₩${dayS.labor.toFixed(1)})`;
       document.getElementById('allDawnMeta').textContent = `물량 ${dawnS.vol.toLocaleString()}건 · 간선 ₩${dawnS.lhCost.toLocaleString()} (건당 ₩${dawnS.linehaul.toFixed(1)}) · 도급 ₩${dawnS.lbCost.toLocaleString()} (건당 ₩${dawnS.labor.toFixed(1)})`;
@@ -1088,8 +1099,7 @@
 
     document.getElementById('unitTableBody').innerHTML = list.map(u => `<tr><td class="num-muted">${u.region}</td><td class="num-muted">${u.name}</td><td class="num-muted" style="text-align:right;">₩${u.periodAvg.toLocaleString()}</td></tr>`).join('');
 
-    syncMobileScrollWidth('unitChart', list.length, 28, 10);
-
+    const manualUnit = prepareScrollableCanvas('unitChart', list.length, 46);
     const rankColors = getRankGradientColors(list.length);
     const dense = list.length > 20;
 
@@ -1105,26 +1115,24 @@
           borderWidth: 1,
           borderRadius: 3,
           datalabels:{
-            display: !dense || list.length <= 28,
+            display: true,
             anchor:'end',
             align:'top',
             offset:1,
-            font:{weight:'bold',size: dense ? 8 : 9},
+            font:{weight:'bold',size:9},
             formatter:v => '₩' + Number(v).toLocaleString()
           }
         }]
       },
       options:{
-        responsive:true,
-        maintainAspectRatio:false,
         layout:{padding:{top:16}},
         plugins:{legend:{display:false}},
         scales:{
           x:{
             ticks:{
-              font:{size: dense ? 8.5 : 9.5},
-              maxRotation: 55,
-              minRotation: 40,
+              font:{size:9},
+              maxRotation: 50,
+              minRotation: 35,
               autoSkip: false
             }
           },
@@ -1134,8 +1142,14 @@
           }
         }
       }
-    });
+    }, manualUnit);
   }
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => renderAll(), 150);
+  });
 
   syncYearMonthOptions();
   renderAll();
