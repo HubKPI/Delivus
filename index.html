@@ -139,7 +139,7 @@
     .chart-wrap { position:relative; flex:1; min-height:0; width:100%; }
 
     table { width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed; }
-    .cost-table { min-width:540px; }
+    .cost-table { min-width:440px; }
     th,td { padding:7px 9px; border-bottom:1px solid #e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     th { background:var(--slate-blue); color:#fff; font-weight:600; position:sticky; top:0; z-index:1; }
     tbody tr:nth-child(even) { background:#f8fafc; }
@@ -190,8 +190,8 @@
 
     /* 모바일 전용 미세 조정 (768px 이하) */
     @media (max-width:768px) {
-      body { padding:10px 12px 28px; }
-      header { padding:14px 16px; border-radius:10px; margin-bottom:12px; }
+      body { padding:10px 10px 28px; }
+      header { padding:14px 14px; border-radius:10px; margin-bottom:12px; }
       header h1 { font-size:17px; }
       header p { font-size:11.5px; }
 
@@ -210,9 +210,9 @@
       .kpi-val { font-size:17px; }
       .kpi-sub { font-size:11px; }
 
-      .panel-header, .all-hero-header { padding:11px 14px; }
+      .panel-header, .all-hero-header { padding:11px 12px; }
       .panel-header h2, .all-hero-header h2 { font-size:14px; }
-      .panel-content { padding:11px 12px; }
+      .panel-content { padding:10px 10px; }
 
       .all-subtabs { width:100%; display:grid; grid-template-columns:repeat(2,1fr); gap:4px; }
       .all-subtab-btn { width:100%; padding:6px 8px; font-size:12px; text-align:center; }
@@ -221,7 +221,7 @@
         flex-direction:column;
         align-items:flex-start;
         gap:4px;
-        padding:10px 14px;
+        padding:10px 12px;
         font-size:13.5px;
       }
       .shift-section-meta {
@@ -233,7 +233,8 @@
       .filter-bar { flex-direction:column; gap:6px; }
       .unit-chart-box { height:195px; padding:6px 6px 2px; }
 
-      th, td { padding:6px 7px; font-size:11.5px; }
+      .cost-table { min-width:420px; }
+      th, td { padding:6px 5px; font-size:11px; }
     }
   </style>
 </head>
@@ -942,7 +943,10 @@
       options:{
         responsive:true, maintainAspectRatio:false, layout:{padding:{top:20}},
         plugins:{
-          legend:{ labels:{ boxWidth: mobile ? 10 : 12, font:{ size: mobile ? 10.5 : 12 } } }
+          legend:{
+            fullSize:false,
+            labels:{ boxWidth: mobile ? 9 : 12, padding: mobile ? 8 : 10, font:{ size: mobile ? 10 : 12 } }
+          }
         },
         scales:{
           x:{ ticks:{ font:{ size: mobile ? 10 : 11 }, maxRotation: mobile ? 45 : 0, minRotation: 0 } },
@@ -1015,7 +1019,7 @@
         data:{ labels:comb.map(d=>d.date), datasets:ds },
         options:{
           responsive:true, maintainAspectRatio:false, layout:{padding:{top:22}},
-          plugins:{ legend:{ labels:{ boxWidth: mobile ? 10 : 12, font:{ size: mobile ? 10.5 : 12 } } } },
+          plugins:{ legend:{ fullSize:false, labels:{ boxWidth: mobile ? 9 : 12, padding: mobile ? 8 : 10, font:{ size: mobile ? 10 : 12 } } } },
           scales
         }
       });
