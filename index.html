@@ -123,7 +123,7 @@
       .all-hero-panel .chart-wrap { flex:none; height:270px; }
       .shift-split-grid { grid-template-columns:1fr; height:auto; padding:12px 14px; gap:14px; }
       .split-chart-box { height:260px; }
-      .split-table-box { height:250px; }
+      .split-table-box { height:270px; }
     }
 
     .split-chart-box, .split-table-box { display:flex; flex-direction:column; min-height:0; min-width:0; height:100%; }
@@ -139,7 +139,7 @@
     .chart-wrap { position:relative; flex:1; min-height:0; width:100%; }
 
     table { width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed; }
-    .cost-table { min-width:440px; }
+    .cost-table { min-width:580px; }
     th,td { padding:7px 9px; border-bottom:1px solid #e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     th { background:var(--slate-blue); color:#fff; font-weight:600; position:sticky; top:0; z-index:1; }
     tbody tr:nth-child(even) { background:#f8fafc; }
@@ -152,7 +152,7 @@
       font-weight:600;
     }
 
-    /* 건당간선비 / 건당도급비 열: 연한 푸른색 배경 유지 + 글자에만 굵기와 힘 */
+    /* 건당간선비 / 건당도급비 열: 연한 푸른색 배경 유지 + 글자에만 힘과 굵기 */
     td.cell-lh-fill,
     td.cell-lb-fill,
     tbody tr:nth-child(even) td.cell-lh-fill,
@@ -232,9 +232,6 @@
 
       .filter-bar { flex-direction:column; gap:6px; }
       .unit-chart-box { height:195px; padding:6px 6px 2px; }
-
-      .cost-table { min-width:420px; }
-      th, td { padding:6px 5px; font-size:11px; }
     }
   </style>
 </head>
