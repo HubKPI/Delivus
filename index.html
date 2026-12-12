@@ -92,9 +92,9 @@
     .grid-4 { display:grid; grid-template-columns:repeat(2,1fr); grid-auto-rows:520px; gap:16px; }
     @media (max-width:960px) {
       .grid-4 { grid-template-columns:1fr; grid-auto-rows:auto; }
-      .grid-4 > .panel { height:auto; min-height:400px; }
-      .grid-4 > .panel .chart-wrap { min-height:310px; flex:none; height:310px; }
-      .grid-4 > .panel .panel-scroll { max-height:280px; flex:none; }
+      .grid-4 > .panel { height:auto; min-height:360px; }
+      .grid-4 > .panel .chart-wrap { min-height:240px; flex:none; height:240px; }
+      .grid-4 > .panel .panel-scroll { max-height:260px; flex:none; }
     }
 
     .all-layout { display:flex; flex-direction:column; gap:18px; }
@@ -119,11 +119,11 @@
     .shift-split-grid { display:grid; grid-template-columns:1fr 1.15fr; gap:16px; padding:16px 18px; height:430px; }
 
     @media (max-width:960px) {
-      .all-hero-panel { height:auto; min-height:400px; }
-      .all-hero-panel .chart-wrap { flex:none; height:310px; }
+      .all-hero-panel { height:auto; min-height:340px; }
+      .all-hero-panel .chart-wrap { flex:none; height:240px; }
       .shift-split-grid { grid-template-columns:1fr; height:auto; padding:12px 14px; gap:14px; }
-      .split-chart-box { height:310px; }
-      .split-table-box { height:270px; }
+      .split-chart-box { height:240px; }
+      .split-table-box { height:250px; }
     }
 
     .split-chart-box, .split-table-box { display:flex; flex-direction:column; min-height:0; min-width:0; height:100%; }
@@ -136,7 +136,7 @@
     .panel-header .desc { margin:3px 0 0; font-size:12px; color:var(--muted); }
     .panel-content { padding:14px 18px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
     .panel-scroll { flex:1; min-height:110px; overflow-y:auto; overflow-x:auto; border:1px solid #cbd5e1; border-radius:6px; -webkit-overflow-scrolling:touch; }
-    .chart-wrap { position:relative; flex:1; min-height:0; width:100%; overflow:hidden; }
+    .chart-wrap { position:relative; flex:1; min-height:0; width:100%; }
 
     table { width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed; }
     .cost-table { min-width:580px; }
@@ -228,7 +228,7 @@
       }
 
       .filter-bar { flex-direction:column; gap:6px; }
-      .unit-chart-box { height:235px; padding:6px 6px 2px; }
+      .unit-chart-box { height:200px; padding:6px 6px 2px; }
     }
   </style>
 </head>
@@ -454,7 +454,6 @@
 
   let currentShift = 'day';
   let currentAllSubTab = 'all';
-  const isMobileView = () => window.innerWidth <= 768;
 
   const shiftCache = {
     day: {
@@ -895,47 +894,32 @@
   }
 
   let charts = {};
-  const resetChart = (id, cfg) => {
-    if (charts[id]) charts[id].destroy();
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    charts[id] = new Chart(document.getElementById(id), { ...cfg, options: { ...cfg.options, devicePixelRatio: dpr } });
-    return charts[id];
-  };
+  const resetChart = (id, cfg) => { if (charts[id]) charts[id].destroy(); charts[id] = new Chart(document.getElementById(id), cfg); return charts[id]; };
 
   function lineDs(label, data, color, textColor, showVal = true) {
-    const mobile = isMobileView();
     return {
-      label, data, type:'line', borderColor:color, backgroundColor:color, pointRadius: mobile ? 2.5 : 4, tension:0.35, yAxisID:'yCost', order:1, spanGaps:true,
+      label, data, type:'line', borderColor:color, backgroundColor:color, pointRadius:4, tension:0.35, yAxisID:'yCost', order:1, spanGaps:true,
       datalabels: {
-        display: ctx => {
-          if (!showVal) return false;
-          const v = ctx.dataset.data[ctx.dataIndex];
-          if (v === null || v === undefined) return false;
-          if (!mobile) return true;
-          const total = ctx.dataset.data.length;
-          return total <= 7 || ctx.dataIndex % 2 === 0 || ctx.dataIndex === total - 1;
-        },
-        align:'top', anchor:'end', offset:3, color:textColor, backgroundColor:'rgba(255,255,255,0.95)',
-        borderRadius:4, padding:{top:1.5,bottom:1.5,left:2.5,right:2.5}, font:{weight:'bold',size: mobile ? 8.5 : 11},
+        display: ctx => showVal && ctx.dataset.data[ctx.dataIndex] !== null && ctx.dataset.data[ctx.dataIndex] !== undefined,
+        align:'top', anchor:'end', offset:4, color:textColor, backgroundColor:'rgba(255,255,255,0.95)',
+        borderRadius:4, padding:{top:2,bottom:2,left:4,right:4}, font:{weight:'bold',size:11},
         formatter: v => '₩' + Number(v).toFixed(1)
       }
     };
   }
 
   function barDs(label, data, bg, border, showVal = false) {
-    const mobile = isMobileView();
     return {
       label, data, type:'bar', backgroundColor:bg, borderColor:border, borderWidth:1.2, borderRadius:5, yAxisID:'yVol', order:2,
       datalabels: {
-        display: showVal, align:'top', anchor:'end', offset:2, color:'#1e3a5f', font:{weight:'bold',size: mobile ? 8 : 10},
+        display: showVal, align:'top', anchor:'end', offset:2, color:'#1e3a5f', font:{weight:'bold',size:10},
         formatter: v => v ? Number(v).toLocaleString() : ''
       }
     };
   }
 
   function makeCostVolChart(id, rows, opts) {
-    const mobile = isMobileView();
-    const maxCost = Math.max(680, ...rows.map(d => Math.max(d.linehaul || 0, d.labor || 0)), (opts.targets?.linehaul || 0) + 120, (opts.targets?.labor || 0) + 120) + 140;
+    const maxCost = Math.max(680, ...rows.map(d => Math.max(d.linehaul || 0, d.labor || 0)), (opts.targets?.linehaul || 0) + 120, (opts.targets?.labor || 0) + 120) + 120;
     const c = resetChart(id, {
       type:'bar',
       data:{
@@ -948,16 +932,9 @@
       },
       options:{
         responsive:true, maintainAspectRatio:false, layout:{padding:{top:20}},
-        plugins:{
-          legend:{
-            fullSize:false,
-            labels:{ boxWidth: mobile ? 9 : 12, padding: mobile ? 8 : 10, font:{ size: mobile ? 9.5 : 12 } }
-          }
-        },
         scales:{
-          x:{ ticks:{ font:{ size: mobile ? 9 : 11 }, maxRotation: mobile ? 45 : 0, minRotation: 0 } },
-          yVol:{ type:'linear', position:'left', beginAtZero:true, title:{display:!mobile,text:'물량(건)'}, ticks:{ font:{ size: mobile ? 9.5 : 11 }, maxTicksLimit: mobile ? 5 : 8 } },
-          yCost:{ type:'linear', position:'right', beginAtZero:true, suggestedMax:maxCost, grid:{drawOnChartArea:false}, title:{display:!mobile,text:'단가(원/건)'}, ticks:{ font:{ size: mobile ? 9.5 : 11 }, maxTicksLimit: mobile ? 5 : 8 } }
+          yVol:{ type:'linear', position:'left', beginAtZero:true, title:{display:true,text:'물량(건)'} },
+          yCost:{ type:'linear', position:'right', beginAtZero:true, suggestedMax:maxCost, grid:{drawOnChartArea:false}, title:{display:true,text:'단가(원/건)'} }
         }
       }
     });
@@ -984,7 +961,6 @@
   function renderAll() {
     const period = document.getElementById('weekSelect').value;
     const weekText = { monthly:'월간 누적', w1:'1주차', w2:'2주차', w3:'3주차', w4:'4주차', w5:'5주차' }[period];
-    const mobile = isMobileView();
 
     if (currentShift === 'all') {
       const comb = combinedRows(period);
@@ -1015,20 +991,10 @@
         ds = [lineDs('통합 건당간선비', comb.map(d=>d.linehaul), PALETTE.burgundy, PALETTE.burgundyText), lineDs('통합 건당도급비', comb.map(d=>d.labor), PALETTE.mustard, PALETTE.mustardText), barDs('합산 물량', comb.map(d=>d.vol), PALETTE.volSumBg, PALETTE.volSumBorder)];
       }
 
-      const scales = {
-        x:{ ticks:{ font:{ size: mobile ? 9 : 11 }, maxRotation: mobile ? 45 : 0, minRotation: 0 } }
-      };
-      if (useVol) scales.yVol = { type:'linear', position:'left', beginAtZero:true, title:{display:!mobile,text:'물량(건)'}, ticks:{ font:{ size: mobile ? 9.5 : 11 }, maxTicksLimit: mobile ? 5 : 8 } };
-      if (useCost) scales.yCost = { type:'linear', position:useVol?'right':'left', beginAtZero:true, grid:{drawOnChartArea:!useVol}, title:{display:!mobile,text:'단가(원/건)'}, ticks:{ font:{ size: mobile ? 9.5 : 11 }, maxTicksLimit: mobile ? 5 : 8 } };
-      resetChart('allHeroChart', {
-        type:'bar',
-        data:{ labels:comb.map(d=>d.date), datasets:ds },
-        options:{
-          responsive:true, maintainAspectRatio:false, layout:{padding:{top:22}},
-          plugins:{ legend:{ fullSize:false, labels:{ boxWidth: mobile ? 9 : 12, padding: mobile ? 8 : 10, font:{ size: mobile ? 9.5 : 12 } } } },
-          scales
-        }
-      });
+      const scales = {};
+      if (useVol) scales.yVol = { type:'linear', position:'left', beginAtZero:true, title:{display:true,text:'물량(건)'} };
+      if (useCost) scales.yCost = { type:'linear', position:useVol?'right':'left', beginAtZero:true, grid:{drawOnChartArea:!useVol}, title:{display:true,text:'단가(원/건)'} };
+      resetChart('allHeroChart', { type:'bar', data:{ labels:comb.map(d=>d.date), datasets:ds }, options:{ responsive:true, maintainAspectRatio:false, layout:{padding:{top:22}}, scales } });
 
       document.getElementById('allDayMeta').textContent = `물량 ${dayS.vol.toLocaleString()}건 · 간선 ₩${dayS.lhCost.toLocaleString()} (건당 ₩${dayS.linehaul.toFixed(1)}) · 도급 ₩${dayS.lbCost.toLocaleString()} (건당 ₩${dayS.labor.toFixed(1)})`;
       document.getElementById('allDawnMeta').textContent = `물량 ${dawnS.vol.toLocaleString()}건 · 간선 ₩${dawnS.lhCost.toLocaleString()} (건당 ₩${dawnS.linehaul.toFixed(1)}) · 도급 ₩${dawnS.lbCost.toLocaleString()} (건당 ₩${dawnS.labor.toFixed(1)})`;
@@ -1080,7 +1046,6 @@
     const kw = (document.getElementById('unitSearch').value || '').trim().toLowerCase();
     const period = document.getElementById('weekSelect').value;
     const ym = selectedYm();
-    const mobile = isMobileView();
 
     const list = (shiftCache[currentShift].units || []).map(u => {
       const entries = Object.entries(u.daily || {}).filter(([k, v]) => {
@@ -1095,7 +1060,7 @@
     document.getElementById('unitTableBody').innerHTML = list.map(u => `<tr><td class="num-muted">${u.region}</td><td class="num-muted">${u.name}</td><td class="num-muted" style="text-align:right;">₩${u.periodAvg.toLocaleString()}</td></tr>`).join('');
 
     const rankColors = getRankGradientColors(list.length);
-    const dense = list.length > (mobile ? 12 : 20);
+    const dense = list.length > 20;
 
     resetChart('unitChart', {
       type:'bar',
@@ -1109,11 +1074,11 @@
           borderWidth: 1,
           borderRadius: 3,
           datalabels:{
-            display: !dense || list.length <= (mobile ? 14 : 28),
+            display: !dense || list.length <= 28,
             anchor:'end',
             align:'top',
             offset:1,
-            font:{weight:'bold',size: mobile ? 7 : (dense ? 8 : 9)},
+            font:{weight:'bold',size: dense ? 8 : 9},
             formatter:v => '₩' + Number(v).toLocaleString()
           }
         }]
@@ -1126,26 +1091,20 @@
         scales:{
           x:{
             ticks:{
-              font:{size: mobile ? 7.5 : (dense ? 8.5 : 9.5)},
+              font:{size: dense ? 8.5 : 9.5},
               maxRotation: 55,
               minRotation: 40,
-              autoSkip: !mobile
+              autoSkip: false
             }
           },
           y:{
             beginAtZero:true,
-            ticks:{font:{size: mobile ? 8.5 : 9.5},maxTicksLimit: mobile ? 5 : 8,callback:v => '₩' + Number(v).toLocaleString()}
+            ticks:{font:{size:9.5},callback:v => '₩' + Number(v).toLocaleString()}
           }
         }
       }
     });
   }
-
-  let resizeTimer;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => renderAll(), 150);
-  });
 
   syncYearMonthOptions();
   renderAll();
