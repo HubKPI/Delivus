@@ -93,7 +93,7 @@
     @media (max-width:960px) {
       .grid-4 { grid-template-columns:1fr; grid-auto-rows:auto; }
       .grid-4 > .panel { height:auto; min-height:360px; }
-      .grid-4 > .panel .chart-wrap { min-height:250px; flex:none; height:250px; }
+      .grid-4 > .panel .chart-wrap { min-height:260px; flex:none; height:260px; }
       .grid-4 > .panel .panel-scroll { max-height:260px; flex:none; }
     }
 
@@ -120,9 +120,9 @@
 
     @media (max-width:960px) {
       .all-hero-panel { height:auto; min-height:340px; }
-      .all-hero-panel .chart-wrap { flex:none; height:250px; }
+      .all-hero-panel .chart-wrap { flex:none; height:260px; }
       .shift-split-grid { grid-template-columns:1fr; height:auto; padding:12px 14px; gap:14px; }
-      .split-chart-box { height:250px; }
+      .split-chart-box { height:260px; }
       .split-table-box { height:250px; }
     }
 
@@ -176,7 +176,7 @@
     .unit-chart-box {
       position:relative;
       width:100%;
-      height:220px;
+      height:225px;
       flex-shrink:0;
       margin-bottom:10px;
       padding:8px 10px 4px;
@@ -230,7 +230,7 @@
       }
 
       .filter-bar { flex-direction:column; gap:6px; }
-      .unit-chart-box { height:210px; padding:6px 6px 2px; }
+      .unit-chart-box { height:225px; padding:6px 6px 2px; }
     }
   </style>
 </head>
@@ -932,29 +932,31 @@
   };
 
   function lineDs(label, data, color, textColor, showVal = true) {
+    const mobile = isMobileView();
     return {
-      label, data, type:'line', borderColor:color, backgroundColor:color, pointRadius:4, tension:0.35, yAxisID:'yCost', order:1, spanGaps:true,
+      label, data, type:'line', borderColor:color, backgroundColor:color, pointRadius: mobile ? 3.5 : 4, tension:0.35, yAxisID:'yCost', order:1, spanGaps:true,
       datalabels: {
         display: ctx => showVal && ctx.dataset.data[ctx.dataIndex] !== null && ctx.dataset.data[ctx.dataIndex] !== undefined,
-        align:'top', anchor:'end', offset:4, color:textColor, backgroundColor:'rgba(255,255,255,0.95)',
-        borderRadius:4, padding:{top:2,bottom:2,left:4,right:4}, font:{weight:'bold',size:11},
+        align:'top', anchor:'end', offset:4, color:textColor, backgroundColor:'rgba(255,255,255,0.96)',
+        borderRadius:4, padding:{top:2,bottom:2,left:4,right:4}, font:{weight:'bold',size: mobile ? 10.5 : 11},
         formatter: v => '₩' + Number(v).toFixed(1)
       }
     };
   }
 
   function barDs(label, data, bg, border, showVal = false) {
+    const mobile = isMobileView();
     return {
       label, data, type:'bar', backgroundColor:bg, borderColor:border, borderWidth:1.2, borderRadius:5, yAxisID:'yVol', order:2,
       datalabels: {
-        display: showVal, align:'top', anchor:'end', offset:2, color:'#1e3a5f', font:{weight:'bold',size:10},
+        display: showVal, align:'top', anchor:'end', offset:2, color:'#1e3a5f', font:{weight:'bold',size: mobile ? 9.5 : 10},
         formatter: v => v ? Number(v).toLocaleString() : ''
       }
     };
   }
 
   function makeCostVolChart(id, rows, opts) {
-    const manualSize = prepareScrollableCanvas(id, rows.length, 62);
+    const manualSize = prepareScrollableCanvas(id, rows.length, 66);
     const maxCost = Math.max(680, ...rows.map(d => Math.max(d.linehaul || 0, d.labor || 0)), (opts.targets?.linehaul || 0) + 120, (opts.targets?.labor || 0) + 120) + 120;
     const c = resetChart(id, {
       type:'bar',
@@ -967,7 +969,7 @@
         ]
       },
       options:{
-        layout:{padding:{top:20}},
+        layout:{padding:{top:22}},
         scales:{
           x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 0 } },
           yVol:{ type:'linear', position:'left', beginAtZero:true, title:{display:true,text:'물량(건)'} },
@@ -1028,13 +1030,13 @@
         ds = [lineDs('통합 건당간선비', comb.map(d=>d.linehaul), PALETTE.burgundy, PALETTE.burgundyText), lineDs('통합 건당도급비', comb.map(d=>d.labor), PALETTE.mustard, PALETTE.mustardText), barDs('합산 물량', comb.map(d=>d.vol), PALETTE.volSumBg, PALETTE.volSumBorder)];
       }
 
-      const manualHero = prepareScrollableCanvas('allHeroChart', comb.length, 64);
+      const manualHero = prepareScrollableCanvas('allHeroChart', comb.length, 68);
       const scales = {
         x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 0 } }
       };
       if (useVol) scales.yVol = { type:'linear', position:'left', beginAtZero:true, title:{display:true,text:'물량(건)'} };
       if (useCost) scales.yCost = { type:'linear', position:useVol?'right':'left', beginAtZero:true, grid:{drawOnChartArea:!useVol}, title:{display:true,text:'단가(원/건)'} };
-      resetChart('allHeroChart', { type:'bar', data:{ labels:comb.map(d=>d.date), datasets:ds }, options:{ layout:{padding:{top:22}}, scales } }, manualHero);
+      resetChart('allHeroChart', { type:'bar', data:{ labels:comb.map(d=>d.date), datasets:ds }, options:{ layout:{padding:{top:24}}, scales } }, manualHero);
 
       document.getElementById('allDayMeta').textContent = `물량 ${dayS.vol.toLocaleString()}건 · 간선 ₩${dayS.lhCost.toLocaleString()} (건당 ₩${dayS.linehaul.toFixed(1)}) · 도급 ₩${dayS.lbCost.toLocaleString()} (건당 ₩${dayS.labor.toFixed(1)})`;
       document.getElementById('allDawnMeta').textContent = `물량 ${dawnS.vol.toLocaleString()}건 · 간선 ₩${dawnS.lhCost.toLocaleString()} (건당 ₩${dawnS.linehaul.toFixed(1)}) · 도급 ₩${dawnS.lbCost.toLocaleString()} (건당 ₩${dawnS.labor.toFixed(1)})`;
@@ -1086,6 +1088,7 @@
     const kw = (document.getElementById('unitSearch').value || '').trim().toLowerCase();
     const period = document.getElementById('weekSelect').value;
     const ym = selectedYm();
+    const mobile = isMobileView();
 
     const list = (shiftCache[currentShift].units || []).map(u => {
       const entries = Object.entries(u.daily || {}).filter(([k, v]) => {
@@ -1099,7 +1102,7 @@
 
     document.getElementById('unitTableBody').innerHTML = list.map(u => `<tr><td class="num-muted">${u.region}</td><td class="num-muted">${u.name}</td><td class="num-muted" style="text-align:right;">₩${u.periodAvg.toLocaleString()}</td></tr>`).join('');
 
-    const manualUnit = prepareScrollableCanvas('unitChart', list.length, 46);
+    const manualUnit = prepareScrollableCanvas('unitChart', list.length, 54);
     const rankColors = getRankGradientColors(list.length);
     const dense = list.length > 20;
 
@@ -1118,27 +1121,30 @@
             display: true,
             anchor:'end',
             align:'top',
-            offset:1,
-            font:{weight:'bold',size:9},
+            offset:2,
+            backgroundColor:'rgba(255,255,255,0.92)',
+            borderRadius:3,
+            padding:{top:1.5,bottom:1.5,left:3,right:3},
+            font:{weight:'bold',size: mobile ? 10 : (dense ? 8 : 9)},
             formatter:v => '₩' + Number(v).toLocaleString()
           }
         }]
       },
       options:{
-        layout:{padding:{top:16}},
+        layout:{padding:{top:18}},
         plugins:{legend:{display:false}},
         scales:{
           x:{
             ticks:{
-              font:{size:9},
-              maxRotation: 50,
-              minRotation: 35,
+              font:{size: mobile ? 9.5 : (dense ? 8.5 : 9.5)},
+              maxRotation: 45,
+              minRotation: 30,
               autoSkip: false
             }
           },
           y:{
             beginAtZero:true,
-            ticks:{font:{size:9.5},callback:v => '₩' + Number(v).toLocaleString()}
+            ticks:{font:{size: mobile ? 9.5 : 9.5},callback:v => '₩' + Number(v).toLocaleString()}
           }
         }
       }
