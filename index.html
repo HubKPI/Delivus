@@ -81,9 +81,10 @@
       display:inline-flex;
       align-items:center;
       justify-content:center;
-      min-width:66px;
-      padding:4px 14px;
+      min-width:68px;
+      padding:3px 14px;
       font-size:12px;
+      line-height:1.2;
       border-radius:6px;
     }
     .badge.miss { background:var(--danger-bg); color:var(--danger); }
@@ -108,7 +109,7 @@
       box-shadow:0 2px 6px rgba(39,73,109,0.06);
       display:flex;
       flex-direction:column;
-      height:450px;
+      height:440px;
       overflow:hidden;
     }
     .bottom-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:stretch; }
@@ -117,12 +118,12 @@
     @media (max-width:960px) {
       .bottom-grid { grid-template-columns:1fr; }
       .bottom-grid > .panel { height:auto; min-height:340px; }
-      .full-chart-panel { height:390px; }
+      .full-chart-panel { height:385px; }
       .panel-scroll { max-height:260px; flex:none; }
     }
 
     .all-layout { display:flex; flex-direction:column; gap:16px; }
-    .all-hero-panel { background:var(--card); border-radius:10px; border:1px solid var(--border); box-shadow:0 2px 8px rgba(39,73,109,0.07); display:flex; flex-direction:column; height:450px; overflow:hidden; min-width:0; }
+    .all-hero-panel { background:var(--card); border-radius:10px; border:1px solid var(--border); box-shadow:0 2px 8px rgba(39,73,109,0.07); display:flex; flex-direction:column; height:445px; overflow:hidden; min-width:0; }
     .all-hero-header { background:#f8fafc; border-bottom:1px solid #e2e8f0; padding:10px 16px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; }
     .all-hero-header > div:first-child { min-width:0; flex:1 1 220px; }
     .all-hero-header h2 { margin:0; font-size:15px; color:#1e3a5f; }
@@ -139,7 +140,7 @@
     .shift-section-banner.day-banner { background:#eff6ff; color:#1e3a8a; }
     .shift-section-banner.dawn-banner { background:#eef2ff; color:#312e81; }
     .shift-section-meta { font-size:12px; font-weight:600; color:#475569; min-width:0; white-space:normal; word-break:keep-all; }
-    .shift-split-grid { display:grid; grid-template-columns:1.35fr 0.95fr; gap:14px; padding:14px 16px; height:405px; }
+    .shift-split-grid { display:grid; grid-template-columns:1.45fr 1fr; gap:12px; padding:14px 16px; height:395px; }
 
     @media (max-width:960px) {
       .all-hero-panel { height:auto; min-height:340px; }
@@ -163,7 +164,7 @@
     .chart-stage {
       position:relative;
       flex:1;
-      min-height:280px;
+      min-height:270px;
       width:100%;
       display:flex;
       flex-direction:column;
@@ -195,18 +196,20 @@
     }
     .legend-swatch-line { width:24px; height:9px; border-radius:2px; display:inline-block; }
     .legend-swatch-bar { width:24px; height:11px; border-radius:2px; border:1.2px solid rgba(71,85,105,0.85); background:rgba(71,85,105,0.42); display:inline-block; }
-    .chart-body-dock { position:relative; flex:1; min-height:230px; width:100%; display:flex; overflow:hidden; }
+    .chart-body-dock { position:relative; flex:1; min-height:220px; width:100%; display:flex; overflow:hidden; }
     .axis-dock { position:relative; flex-shrink:0; height:100%; background:#ffffff; z-index:3; pointer-events:none; }
-    .axis-dock.left { width:68px; border-right:1px solid #e2e8f0; }
-    .axis-dock.right { width:76px; border-left:1px solid #e2e8f0; }
+    .axis-dock.left { width:64px; border-right:1px solid #e2e8f0; }
+    .axis-dock.right { width:72px; border-left:1px solid #e2e8f0; }
     .chart-wrap { position:relative; flex:1; min-width:0; height:100%; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
-    .chart-inner { position:relative; height:100%; min-height:230px; min-width:100%; }
+    .chart-inner { position:relative; height:100%; min-height:220px; min-width:100%; }
 
-    table { width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed; }
-    .cost-table { width:100%; min-width:560px; }
+    table { width:100%; border-collapse:collapse; font-size:12px; table-layout:fixed; }
+    .cost-table { width:100%; min-width:0; }
+    .shift-split-grid .cost-table th,
+    .shift-split-grid .cost-table td { padding:6px 5px; font-size:11.5px; }
     .kpi-table { width:100%; min-width:520px; font-size:13px; }
-    .kpi-table th, .kpi-table td { padding:6px 10px; }
-    th,td { padding:7px 8px; border-bottom:1px solid #e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .kpi-table th, .kpi-table td { padding:6px 9px; }
+    th,td { padding:7px 7px; border-bottom:1px solid #e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .kpi-table tbody tr:last-child td { border-bottom:none; }
     th { background:var(--slate-blue); color:#fff; font-weight:600; position:sticky; top:0; z-index:1; }
     tbody tr:nth-child(even) { background:#f8fafc; }
@@ -351,12 +354,12 @@
               <table class="cost-table">
                 <thead>
                   <tr>
-                    <th style="text-align:left;width:16%;">일자</th>
-                    <th style="text-align:right;width:15%;">당일 물량</th>
-                    <th style="text-align:right;width:18%;">일간 간선비</th>
-                    <th style="text-align:right;width:15%;">건당 간선비</th>
+                    <th style="text-align:left;width:17%;">일자</th>
+                    <th style="text-align:right;width:15%;">물량</th>
+                    <th style="text-align:right;width:19%;">일간 간선비</th>
+                    <th style="text-align:right;width:14%;">건당 간선</th>
                     <th style="text-align:right;width:20%;">일간 도급비</th>
-                    <th style="text-align:right;width:16%;">건당 도급비</th>
+                    <th style="text-align:right;width:15%;">건당 도급</th>
                   </tr>
                 </thead>
                 <tbody id="allDayTableBody"></tbody>
@@ -389,12 +392,12 @@
               <table class="cost-table">
                 <thead>
                   <tr>
-                    <th style="text-align:left;width:16%;">일자</th>
-                    <th style="text-align:right;width:15%;">새벽 물량</th>
-                    <th style="text-align:right;width:18%;">일간 간선비</th>
-                    <th style="text-align:right;width:15%;">건당 간선비</th>
+                    <th style="text-align:left;width:17%;">일자</th>
+                    <th style="text-align:right;width:15%;">물량</th>
+                    <th style="text-align:right;width:19%;">일간 간선비</th>
+                    <th style="text-align:right;width:14%;">건당 간선</th>
                     <th style="text-align:right;width:20%;">일간 도급비</th>
-                    <th style="text-align:right;width:16%;">건당 도급비</th>
+                    <th style="text-align:right;width:15%;">건당 도급</th>
                   </tr>
                 </thead>
                 <tbody id="allDawnTableBody"></tbody>
@@ -531,8 +534,36 @@
   const isMobileView = () => window.innerWidth <= 768;
 
   const shiftCache = {
-    day: { targets: { ontime:98.0, misload:0.01, upph:150.0, linehaul:400, labor:150 }, dailyData: [], units: [] },
-    dawn: { targets: { ontime:98.0, misload:0.01, upph:150.0, linehaul:800, labor:200 }, dailyData: [], units: [] }
+    day: {
+      targets: { ontime:98.0, misload:0.01, upph:150.0, linehaul:400, labor:150 },
+      dailyData: [
+        { week:'w1', dKey:'26-12-01', date:'12-01 (화)', vol:33155, linehaul:392.4, labor:163.2, lhCost:13009200, lbCost:5412000, hours:272, upphVal:121.9, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-02', date:'12-02 (수)', vol:34037, linehaul:389.7, labor:161.3, lhCost:13264200, lbCost:5489000, hours:276, upphVal:123.3, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-03', date:'12-03 (목)', vol:43537, linehaul:332.0, labor:137.4, lhCost:14454300, lbCost:5983900, hours:276, upphVal:144.6, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-04', date:'12-04 (금)', vol:23387, linehaul:527.4, labor:231.2, lhCost:12334300, lbCost:5406000, hours:272, upphVal:86.0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-05', date:'12-05 (토)', vol:16664, linehaul:598.2, labor:255.5, lhCost:9968400, lbCost:4258000, hours:214, upphVal:77.9, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-06', date:'12-06 (일)', vol:22849, linehaul:428.7, labor:200.2, lhCost:9795400, lbCost:4575000, hours:230, upphVal:99.3, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-07', date:'12-07 (월)', vol:23716, linehaul:518.2, labor:225.0, lhCost:12290000, lbCost:5335000, hours:268, upphVal:88.5, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-08', date:'12-08 (화)', vol:20539, linehaul:592.7, labor:253.6, lhCost:12173465, lbCost:5209000, hours:262, upphVal:78.4, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-09', date:'12-09 (수)', vol:22037, linehaul:557.8, labor:210.5, lhCost:12292239, lbCost:4638050, hours:233.5, upphVal:94.4, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 }
+      ],
+      units: []
+    },
+    dawn: {
+      targets: { ontime:98.0, misload:0.01, upph:150.0, linehaul:800, labor:200 },
+      dailyData: [
+        { week:'w1', dKey:'26-12-01', date:'12-01 (화)', vol:8889, linehaul:895.2, labor:413.0, lhCost:7957550, lbCost:3670500, hours:121.0, upphVal:73.5, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-02', date:'12-02 (수)', vol:8374, linehaul:959.8, labor:436.0, lhCost:8037550, lbCost:3651500, hours:120.5, upphVal:69.5, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-03', date:'12-03 (목)', vol:7156, linehaul:1111.9, labor:503.0, lhCost:7956550, lbCost:3596500, hours:118.5, upphVal:60.4, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-04', date:'12-04 (금)', vol:7465, linehaul:1065.8, labor:479.0, lhCost:7956550, lbCost:3577500, hours:118.0, upphVal:63.3, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-05', date:'12-05 (토)', vol:6638, linehaul:1173.5, labor:491.0, lhCost:7789800, lbCost:3262500, hours:107.5, upphVal:61.7, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w1', dKey:'26-12-06', date:'12-06 (일)', vol:8219, linehaul:968.1, labor:399.0, lhCost:7956550, lbCost:3281500, hours:108.0, upphVal:76.1, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-07', date:'12-07 (월)', vol:8435, linehaul:944.8, labor:398.0, lhCost:7969200, lbCost:3355500, hours:110.5, upphVal:76.3, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-08', date:'12-08 (화)', vol:7670, linehaul:1002.4, labor:421.0, lhCost:7688700, lbCost:3231500, hours:106.5, upphVal:72.0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 },
+        { week:'w2', dKey:'26-12-09', date:'12-09 (수)', vol:7736, linehaul:993.9, labor:null, lhCost:7688810, lbCost:0, hours:0, upphVal:0, totalCar:0, onTimeCar:0, onTimeRate:0, errors:0, damage:0 }
+      ],
+      units: []
+    }
   };
 
   Chart.register({
@@ -660,8 +691,8 @@
     const drawSide = (canvas, scale, side, titleText) => {
       if (!canvas) return;
       const dock = canvas.parentElement;
-      const w = dock ? dock.clientWidth : 68;
-      const h = dock ? dock.clientHeight : 250;
+      const w = dock ? dock.clientWidth : 64;
+      const h = dock ? dock.clientHeight : 240;
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       canvas.width = Math.round(w * dpr);
@@ -1024,6 +1055,11 @@
     c.$targetCfg = opts.targets;
     c.update();
     drawDockedAxes(c, leftAxisId, rightAxisId, true, true);
+    const wrap = document.getElementById(innerId)?.parentElement;
+    if (wrap && !wrap.dataset.axisBound) {
+      wrap.dataset.axisBound = '1';
+      wrap.addEventListener('scroll', () => drawDockedAxes(c, leftAxisId, rightAxisId, true, true), { passive: true });
+    }
   }
 
   function renderShiftDailyCostRows(rows) {
