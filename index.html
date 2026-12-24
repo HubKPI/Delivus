@@ -893,32 +893,43 @@
       if (parsed.length) cache.dailyData = parsed.sort((a, b) => a.dKey.localeCompare(b.dKey));
     }
 
-    const unitKey = Object.keys(sheets).find(k => k.includes('유닛'));
+    const unitKey = Object.keys(sheets).find(k => k.includes('유닛') || k.toLowerCase().includes('unit'));
     if (unitKey && Array.isArray(sheets[unitKey])) {
       const rows = sheets[unitKey];
       const dateMap = {}, list = [];
       let currentRegion = '';
+      let nameCol = 1, avgCol = 2;
+
       rows.forEach(r => {
-        if (Array.isArray(r) && String(r[1] || '').trim() === '유닛 이름' && String(r[2] || '').trim() === '평균') {
+        if (!Array.isArray(r)) return;
+        const h1 = String(r[1] || '').trim();
+        const h0 = String(r[0] || '').trim();
+        if (h1.includes('유닛') || h0.includes('유닛')) {
+          nameCol = h1.includes('유닛') ? 1 : 0;
+          const foundAvg = r.findIndex((c, i) => i > nameCol && String(c || '').includes('평균'));
+          avgCol = foundAvg >= 0 ? foundAvg : nameCol + 1;
           r.forEach((c, idx) => {
-            if (idx >= 3 && /\d{1,2}[-./]\s*\d{1,2}/.test(String(c || ''))) dateMap[idx] = String(c).trim();
+            if (idx > avgCol && /\d{1,2}[-./]\s*\d{1,2}/.test(String(c || ''))) dateMap[idx] = String(c).trim();
           });
         }
       });
+
       rows.forEach(r => {
         if (!Array.isArray(r)) return;
-        const nv = String(r[1] || '').trim();
-        if (!nv || nv === '유닛 이름') return;
+        const nv = String(r[nameCol] || '').trim();
+        if (!nv || nv.includes('유닛 이름')) return;
         const rm = nv.match(/^(서울|경기|인천|충청|강원|전라|경상|제주)(?:\s*지역)?$/);
         if (rm) { currentRegion = rm[1]; return; }
         const daily = {};
         Object.entries(dateMap).forEach(([ci, ds]) => { const v = num(r[Number(ci)]); if (!isNaN(v) && v >= 0) daily[ds] = v; });
-        const av = num(r[2]);
+        const av = num(r[avgCol]);
         const vals = Object.values(daily).filter(v => v > 0);
         const avgVal = (!isNaN(av) && av > 0) ? Math.round(av) : (vals.length ? Math.round(vals.reduce((a,b)=>a+b,0)/vals.length) : 0);
         if (nv.includes('유닛') || nv.includes('거점') || avgVal > 0) list.push({ region: currentRegion || '기타', name: nv, avg: avgVal, daily });
       });
       if (list.length) cache.units = list;
+    } else if (Array.isArray(json.units) && json.units.length) {
+      cache.units = json.units;
     }
   }
 
@@ -1256,7 +1267,9 @@
     }).filter(u => u.periodAvg >= 0 && (region === 'ALL' || u.region === region) && (!kw || u.name.toLowerCase().includes(kw)))
       .sort((a,b) => b.periodAvg - a.periodAvg);
 
-    document.getElementById('unitTableBody').innerHTML = list.map(u => `<tr><td class="num-muted">${u.region}</td><td class="num-muted">${u.name}</td><td class="num-muted" style="text-align:right;">₩${u.periodAvg.toLocaleString()}</td></tr>`).join('');
+    document.getElementById('unitTableBody').innerHTML = list.length
+      ? list.map(u => `<tr><td class="num-muted">${u.region}</td><td class="num-muted">${u.name}</td><td class="num-muted" style="text-align:right;">₩${u.periodAvg.toLocaleString()}</td></tr>`).join('')
+      : `<tr><td colspan="3" class="num-muted" style="text-align:center;padding:18px;">유닛 데이터가 없습니다.</td></tr>`;
 
     setInnerScrollWidth('unitInner', list.length, 24, true);
     const rankColors = getRankGradientColors(list.length);
@@ -1279,7 +1292,7 @@
         layout:{padding:{top:8, right:12, bottom:16}},
         plugins:{legend:{display:false}},
         scales:{
-          x:{ ticks:{ font:{size: 9.5}, maxRotation: 60, minRotation: 60, autoSkip: false } },
+          x:{ ticks:{ font:{size: 9.5}, maxRotation: 45, minRotation: 45, autoSkip: false } },
           y:{ beginAtZero:true, ticks:{font:{size: 9.5},callback:v => '₩' + Number(v).toLocaleString()} }
         }
       }
