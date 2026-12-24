@@ -77,6 +77,15 @@
     .kpi-title { font-size:12px; font-weight:700; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .kpi-body { padding:11px 14px; }
     .badge { font-size:10.5px; font-weight:700; padding:2px 6px; border-radius:4px; white-space:nowrap; }
+    .kpi-table .badge {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-width:66px;
+      padding:4px 14px;
+      font-size:12px;
+      border-radius:6px;
+    }
     .badge.miss { background:var(--danger-bg); color:var(--danger); }
     .badge.ok { background:var(--success-bg); color:var(--success); }
     .badge.neutral { background:#e0f2fe; color:#1e40af; }
@@ -130,13 +139,13 @@
     .shift-section-banner.day-banner { background:#eff6ff; color:#1e3a8a; }
     .shift-section-banner.dawn-banner { background:#eef2ff; color:#312e81; }
     .shift-section-meta { font-size:12px; font-weight:600; color:#475569; min-width:0; white-space:normal; word-break:keep-all; }
-    .shift-split-grid { display:grid; grid-template-columns:1fr 1.15fr; gap:14px; padding:14px 16px; height:390px; }
+    .shift-split-grid { display:grid; grid-template-columns:1.35fr 0.95fr; gap:14px; padding:14px 16px; height:405px; }
 
     @media (max-width:960px) {
       .all-hero-panel { height:auto; min-height:340px; }
       .all-hero-panel .chart-stage { height:280px; }
       .shift-split-grid { grid-template-columns:1fr; height:auto; padding:12px 14px; gap:12px; }
-      .split-chart-box { height:280px; }
+      .split-chart-box { height:290px; }
       .split-table-box { height:240px; }
     }
 
@@ -410,8 +419,8 @@
                 <th style="text-align:left;width:12%;">구분</th>
                 <th style="text-align:left;width:36%;">핵심 KPI</th>
                 <th style="text-align:right;width:18%;">목표치</th>
-                <th style="text-align:right;width:18%;">현재 실적</th>
-                <th style="text-align:center;width:16%;">달성 여부</th>
+                <th style="text-align:right;width:16%;">현재 실적</th>
+                <th style="text-align:center;width:18%;">달성 여부</th>
               </tr>
             </thead>
             <tbody id="kpiTableBody"></tbody>
@@ -625,7 +634,8 @@
     if (!inner) return;
     const wrap = inner.parentElement;
     const wrapW = wrap ? wrap.clientWidth : 320;
-    const targetW = Math.max(wrapW || 320, count * perItemPx);
+    const minItemsForFit = count <= 7 ? Math.max(count * (perItemPx + 24), wrapW + 48) : count * perItemPx;
+    const targetW = Math.max(wrapW || 320, minItemsForFit);
     inner.style.width = `${targetW}px`;
   }
 
@@ -982,7 +992,7 @@
 
   function makeCostVolChart(cfg) {
     const { id, innerId, legendId, leftAxisId, rightAxisId, rows, opts } = cfg;
-    setInnerScrollWidth(innerId, rows.length, 82);
+    setInnerScrollWidth(innerId, rows.length, 86);
     renderFixedLegend(legendId, [
       { type:'line', label:`건당 간선비 (목표 ₩${opts.targets.linehaul})`, color:PALETTE.burgundy },
       { type:'line', label:`건당 도급비 (목표 ₩${opts.targets.labor})`, color:PALETTE.mustard },
@@ -1001,7 +1011,7 @@
         ]
       },
       options:{
-        layout:{padding:{top:26, bottom:8, left:6, right:6}},
+        layout:{padding:{top:26, bottom:8, left:18, right:18}},
         plugins:{ legend:{ display:false } },
         scales:{
           x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 30, font:{ size: 10.5 } } },
@@ -1051,7 +1061,7 @@
         { t:'통합 건당 도급비', v:`${(totVol ? totLb/totVol : 0).toFixed(1)} 원/건`, s:'가중 평균', b:'평균', c:'neutral' }
       ].map(x => `<div class="kpi-card"><div class="kpi-top"><span class="kpi-title">${x.t}</span><span class="badge ${x.c}">${x.b}</span></div><div class="kpi-body"><div class="kpi-val">${x.v}</div><div class="kpi-sub">${x.s}</div></div></div>`).join('');
 
-      setInnerScrollWidth('allHeroInner', comb.length, 82);
+      setInnerScrollWidth('allHeroInner', comb.length, 86);
       let ds = [], legendItems = [], useCost = true, useVol = true;
       if (currentAllSubTab === 'linehaul') {
         ds = [lineDs('당일 간선', comb.map(d=>d.dayLh), PALETTE.burgundy, PALETTE.burgundyText, true, 'top'), lineDs('새벽 간선', comb.map(d=>d.dawnLh), PALETTE.mustard, PALETTE.mustardText, true, 'bottom'), barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder)];
@@ -1073,7 +1083,7 @@
         type:'bar',
         data:{ labels:comb.map(d=>d.date), datasets:ds },
         options:{
-          layout:{padding:{top:26, bottom:8, left:6, right:6}},
+          layout:{padding:{top:26, bottom:8, left:18, right:18}},
           plugins:{ legend:{ display:false } },
           scales:{
             x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 30, font:{ size: 10.5 } } },
