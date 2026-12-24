@@ -137,7 +137,6 @@
     .panel-scroll { flex:1; min-height:110px; overflow-y:auto; overflow-x:auto; border:1px solid #cbd5e1; border-radius:6px; -webkit-overflow-scrolling:touch; }
     .full-status-panel .panel-scroll { flex:none; overflow-y:visible; }
 
-    /* 고정 범례 + 좌/우 고정 축 + 중앙 스크롤 차트 스테이지 */
     .chart-stage {
       position:relative;
       flex:1;
@@ -371,7 +370,7 @@
             </div>
           </div>
           <div class="split-table-box">
-            <p class="sub-caption">당일 일별 집계 (일간·건당 간선비 / 일간·건당 도급비)</p>
+            <p class="sub-caption">당일 일별 집계</p>
             <div class="panel-scroll">
               <table class="cost-table">
                 <thead>
@@ -409,7 +408,7 @@
             </div>
           </div>
           <div class="split-table-box">
-            <p class="sub-caption">새벽 일별 집계 (일간·건당 간선비 / 일간·건당 도급비)</p>
+            <p class="sub-caption">새벽 일별 집계</p>
             <div class="panel-scroll">
               <table class="cost-table">
                 <thead>
@@ -435,7 +434,6 @@
     <section class="full-status-panel">
       <div class="panel-header">
         <h2>5대 핵심 KPI 달성 현황 (목표 대비 실적)</h2>
-        <p class="desc">목표 대비 실적 요약</p>
       </div>
       <div class="panel-content">
         <div class="panel-scroll">
@@ -458,7 +456,6 @@
     <section class="full-chart-panel">
       <div class="panel-header">
         <h2>일별 물동량 & 건당 단가 추이</h2>
-        <p id="dailyChartDesc" class="desc"></p>
       </div>
       <div class="panel-content">
         <div class="chart-stage">
@@ -476,7 +473,6 @@
       <div class="panel">
         <div class="panel-header">
           <h2>일별 물동량 및 간선·도급비 상세</h2>
-          <p class="desc">일간·건당 간선비 및 일간·건당 도급비 내역</p>
         </div>
         <div class="panel-content">
           <div class="panel-scroll">
@@ -500,7 +496,6 @@
       <div class="panel">
         <div class="panel-header">
           <h2>유닛별 건당단가 (기간별 평균 비교)</h2>
-          <p id="unitChartDesc" class="desc">높음(소프트 코랄) → 낮음(스틸 블루) · 가로 스크롤 비교</p>
         </div>
         <div class="panel-content">
           <div class="filter-bar">
@@ -1098,8 +1093,6 @@
     const targets = shiftCache[currentShift].targets;
     const rows = rowsFor(currentShift, period);
     const s = summarize(rows);
-
-    document.getElementById('dailyChartDesc').textContent = `전체 물동량(차분한 슬레이트 막대) · 건당 간선비(버건디 · 목표 ₩${targets.linehaul} 점선) · 건당 도급비(머스터드 · 목표 ₩${targets.labor} 점선) · 범례 및 우측 축 고정`;
 
     const pOn = s.ontime >= targets.ontime, pMis = s.misload <= targets.misload, pUp = s.upph >= targets.upph, pLh = s.linehaul <= targets.linehaul, pLb = s.labor <= targets.labor;
 
