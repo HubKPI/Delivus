@@ -99,7 +99,7 @@
       box-shadow:0 2px 6px rgba(39,73,109,0.06);
       display:flex;
       flex-direction:column;
-      height:430px;
+      height:450px;
       overflow:hidden;
     }
     .bottom-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:stretch; }
@@ -108,7 +108,7 @@
     @media (max-width:960px) {
       .bottom-grid { grid-template-columns:1fr; }
       .bottom-grid > .panel { height:auto; min-height:340px; }
-      .full-chart-panel { height:380px; }
+      .full-chart-panel { height:390px; }
       .panel-scroll { max-height:260px; flex:none; }
     }
 
@@ -301,8 +301,8 @@
         <div><h2 id="allHeroTitle">일별 전체 비교 — 통합</h2></div>
         <div class="all-subtabs">
           <button id="subtabAll" class="all-subtab-btn active" onclick="switchAllSubTab('all')">전체</button>
-          <button id="subtabLinehaul" class="all-subtab-btn" onclick="switchAllSubTab('linehaul')">건당간선비</button>
-          <button id="subtabLabor" class="all-subtab-btn" onclick="switchAllSubTab('labor')">건당도급비</button>
+          <button id="subtabLinehaul" class="all-subtab-btn" onclick="switchAllSubTab('linehaul')">건당 간선비</button>
+          <button id="subtabLabor" class="all-subtab-btn" onclick="switchAllSubTab('labor')">건당 도급비</button>
           <button id="subtabVolume" class="all-subtab-btn" onclick="switchAllSubTab('volume')">물량</button>
         </div>
       </div>
@@ -343,11 +343,11 @@
                 <thead>
                   <tr>
                     <th style="text-align:left;width:16%;">일자</th>
-                    <th style="text-align:right;width:15%;">당일물량</th>
+                    <th style="text-align:right;width:15%;">당일 물량</th>
                     <th style="text-align:right;width:18%;">일간 간선비</th>
-                    <th style="text-align:right;width:15%;">건당간선비</th>
+                    <th style="text-align:right;width:15%;">건당 간선비</th>
                     <th style="text-align:right;width:20%;">일간 도급비</th>
-                    <th style="text-align:right;width:16%;">건당도급비</th>
+                    <th style="text-align:right;width:16%;">건당 도급비</th>
                   </tr>
                 </thead>
                 <tbody id="allDayTableBody"></tbody>
@@ -381,11 +381,11 @@
                 <thead>
                   <tr>
                     <th style="text-align:left;width:16%;">일자</th>
-                    <th style="text-align:right;width:15%;">새벽물량</th>
+                    <th style="text-align:right;width:15%;">새벽 물량</th>
                     <th style="text-align:right;width:18%;">일간 간선비</th>
-                    <th style="text-align:right;width:15%;">건당간선비</th>
+                    <th style="text-align:right;width:15%;">건당 간선비</th>
                     <th style="text-align:right;width:20%;">일간 도급비</th>
-                    <th style="text-align:right;width:16%;">건당도급비</th>
+                    <th style="text-align:right;width:16%;">건당 도급비</th>
                   </tr>
                 </thead>
                 <tbody id="allDawnTableBody"></tbody>
@@ -400,7 +400,7 @@
   <div class="dashboard-stack" id="mainGrid">
     <section class="full-status-panel">
       <div class="panel-header">
-        <h2>5대 핵심 KPI 달성 현황 (목표 대비 실적)</h2>
+        <h2>5대 핵심 KPI 달성 현황</h2>
       </div>
       <div class="panel-content">
         <div class="panel-scroll">
@@ -422,7 +422,7 @@
 
     <section class="full-chart-panel">
       <div class="panel-header">
-        <h2>일별 물동량 & 건당 단가 추이</h2>
+        <h2>일별 물동량 &amp; 건당 단가 추이</h2>
       </div>
       <div class="panel-content">
         <div class="chart-stage">
@@ -447,11 +447,11 @@
               <thead>
                 <tr>
                   <th style="text-align:left;width:16%;">일자</th>
-                  <th style="text-align:right;width:15%;">전체물량</th>
+                  <th style="text-align:right;width:15%;">전체 물량</th>
                   <th style="text-align:right;width:18%;">일간 간선비</th>
-                  <th style="text-align:right;width:15%;">건당간선비</th>
+                  <th style="text-align:right;width:15%;">건당 간선비</th>
                   <th style="text-align:right;width:20%;">일간 도급비</th>
-                  <th style="text-align:right;width:16%;">건당도급비</th>
+                  <th style="text-align:right;width:16%;">건당 도급비</th>
                 </tr>
               </thead>
               <tbody id="dailyTableBody"></tbody>
@@ -462,7 +462,7 @@
 
       <div class="panel">
         <div class="panel-header">
-          <h2>유닛별 건당단가 (기간별 평균 비교)</h2>
+          <h2>유닛별 건당 단가</h2>
         </div>
         <div class="panel-content">
           <div class="filter-bar">
@@ -480,7 +480,7 @@
           </div>
           <div class="panel-scroll">
             <table>
-              <thead><tr><th style="text-align:left;">권역</th><th style="text-align:left;">유닛 이름</th><th style="text-align:right;">기간 평균단가</th></tr></thead>
+              <thead><tr><th style="text-align:left;">권역</th><th style="text-align:left;">유닛 이름</th><th style="text-align:right;">기간 평균 단가</th></tr></thead>
               <tbody id="unitTableBody"></tbody>
             </table>
           </div>
@@ -962,12 +962,12 @@
   function lineDs(label, data, color, textColor, showVal = true, alignDir = 'top') {
     const mobile = isMobileView();
     return {
-      label, data, type:'line', borderColor:color, backgroundColor:color, pointRadius: mobile ? 3.5 : 3, tension:0.35, yAxisID:'yCost', order:1, spanGaps:true,
+      label, data, type:'line', borderColor:color, backgroundColor:color, pointRadius: mobile ? 4 : 3.5, tension:0.35, yAxisID:'yCost', order:1, spanGaps:true,
       datalabels: {
         display: ctx => showVal && ctx.dataset.data[ctx.dataIndex] !== null && ctx.dataset.data[ctx.dataIndex] !== undefined,
-        clip: false, align: alignDir, anchor: alignDir === 'bottom' ? 'start' : 'end', offset: 3,
-        color: textColor, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: 3,
-        padding: { top:1.5, bottom:1.5, left:3.5, right:3.5 }, font: { weight:'bold', size: mobile ? 10 : 8.5 },
+        clip: false, align: alignDir, anchor: alignDir === 'bottom' ? 'start' : 'end', offset: 4,
+        color: textColor, backgroundColor: 'rgba(255,255,255,0.97)', borderRadius: 4,
+        padding: { top:2, bottom:2, left:4.5, right:4.5 }, font: { weight:'bold', size: mobile ? 12 : 10.5 },
         formatter: v => '₩' + Number(v).toFixed(1)
       }
     };
@@ -976,20 +976,20 @@
   function barDs(label, data, bg, border, showVal = false) {
     return {
       label, data, type:'bar', backgroundColor:bg, borderColor:border, borderWidth:1.2, borderRadius:4, yAxisID:'yVol', order:2,
-      datalabels: { display: showVal, clip: false, align:'top', anchor:'end', offset:2, color:'#1e3a5f', font:{weight:'bold',size:9}, formatter: v => v ? Number(v).toLocaleString() : '' }
+      datalabels: { display: showVal, clip: false, align:'top', anchor:'end', offset:2, color:'#1e3a5f', font:{weight:'bold',size:10}, formatter: v => v ? Number(v).toLocaleString() : '' }
     };
   }
 
   function makeCostVolChart(cfg) {
     const { id, innerId, legendId, leftAxisId, rightAxisId, rows, opts } = cfg;
-    setInnerScrollWidth(innerId, rows.length, 76);
+    setInnerScrollWidth(innerId, rows.length, 82);
     renderFixedLegend(legendId, [
       { type:'line', label:`건당 간선비 (목표 ₩${opts.targets.linehaul})`, color:PALETTE.burgundy },
       { type:'line', label:`건당 도급비 (목표 ₩${opts.targets.labor})`, color:PALETTE.mustard },
       { type:'bar', label:opts.volLabel, bg:opts.volBg, border:opts.volBorder }
     ]);
 
-    const maxCost = Math.max(680, ...rows.map(d => Math.max(d.linehaul || 0, d.labor || 0)), (opts.targets?.linehaul || 0) + 120, (opts.targets?.labor || 0) + 120) + 140;
+    const maxCost = Math.max(680, ...rows.map(d => Math.max(d.linehaul || 0, d.labor || 0)), (opts.targets?.linehaul || 0) + 120, (opts.targets?.labor || 0) + 120) + 150;
     const c = resetChart(id, {
       type:'bar',
       data:{
@@ -1001,10 +1001,10 @@
         ]
       },
       options:{
-        layout:{padding:{top:24, bottom:8, left:6, right:6}},
+        layout:{padding:{top:26, bottom:8, left:6, right:6}},
         plugins:{ legend:{ display:false } },
         scales:{
-          x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 30, font:{ size: 10 } } },
+          x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 30, font:{ size: 10.5 } } },
           yVol:{ type:'linear', position:'left', beginAtZero:true, ticks:{ color:'transparent' }, grid:{ color:'rgba(203,213,225,0.45)' } },
           yCost:{ type:'linear', position:'right', beginAtZero:true, suggestedMax:maxCost, ticks:{ color:'transparent' }, grid:{ drawOnChartArea:false } }
         },
@@ -1046,12 +1046,12 @@
         { t:'총 처리 물량', v:`${totVol.toLocaleString()} 건`, s:'당일+새벽 합산', b:weekText, c:'neutral' },
         { t:'당일 / 새벽 물량', v:`${dayS.vol.toLocaleString()} / ${dawnS.vol.toLocaleString()}`, s:'주·야 물량', b:'주·야', c:'neutral' },
         { t:'전체 간선비', v:`₩${totLh.toLocaleString()}`, s:'합계', b:weekText, c:'neutral' },
-        { t:'통합 건당 간선비', v:`${(totVol ? totLh/totVol : 0).toFixed(1)} 원/건`, s:'가중평균', b:'평균', c:'neutral' },
+        { t:'통합 건당 간선비', v:`${(totVol ? totLh/totVol : 0).toFixed(1)} 원/건`, s:'가중 평균', b:'평균', c:'neutral' },
         { t:'전체 도급비', v:`₩${totLb.toLocaleString()}`, s:'합계', b:weekText, c:'neutral' },
-        { t:'통합 건당 도급비', v:`${(totVol ? totLb/totVol : 0).toFixed(1)} 원/건`, s:'가중평균', b:'평균', c:'neutral' }
+        { t:'통합 건당 도급비', v:`${(totVol ? totLb/totVol : 0).toFixed(1)} 원/건`, s:'가중 평균', b:'평균', c:'neutral' }
       ].map(x => `<div class="kpi-card"><div class="kpi-top"><span class="kpi-title">${x.t}</span><span class="badge ${x.c}">${x.b}</span></div><div class="kpi-body"><div class="kpi-val">${x.v}</div><div class="kpi-sub">${x.s}</div></div></div>`).join('');
 
-      setInnerScrollWidth('allHeroInner', comb.length, 78);
+      setInnerScrollWidth('allHeroInner', comb.length, 82);
       let ds = [], legendItems = [], useCost = true, useVol = true;
       if (currentAllSubTab === 'linehaul') {
         ds = [lineDs('당일 간선', comb.map(d=>d.dayLh), PALETTE.burgundy, PALETTE.burgundyText, true, 'top'), lineDs('새벽 간선', comb.map(d=>d.dawnLh), PALETTE.mustard, PALETTE.mustardText, true, 'bottom'), barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder)];
@@ -1064,8 +1064,8 @@
         ds = [barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, true), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, true), barDs('합산 물량', comb.map(d=>d.vol), PALETTE.volSumBg, PALETTE.volSumBorder, true)];
         legendItems = [{type:'bar',label:'당일 물량',bg:PALETTE.volDayBg,border:PALETTE.volDayBorder},{type:'bar',label:'새벽 물량',bg:PALETTE.volDawnBg,border:PALETTE.volDawnBorder},{type:'bar',label:'합산 물량',bg:PALETTE.volSumBg,border:PALETTE.volSumBorder}];
       } else {
-        ds = [lineDs('통합 건당간선비', comb.map(d=>d.linehaul), PALETTE.burgundy, PALETTE.burgundyText, true, 'top'), lineDs('통합 건당도급비', comb.map(d=>d.labor), PALETTE.mustard, PALETTE.mustardText, true, 'bottom'), barDs('합산 물량', comb.map(d=>d.vol), PALETTE.volSumBg, PALETTE.volSumBorder)];
-        legendItems = [{type:'line',label:'통합 건당간선비',color:PALETTE.burgundy},{type:'line',label:'통합 건당도급비',color:PALETTE.mustard},{type:'bar',label:'합산 물량',bg:PALETTE.volSumBg,border:PALETTE.volSumBorder}];
+        ds = [lineDs('통합 건당 간선비', comb.map(d=>d.linehaul), PALETTE.burgundy, PALETTE.burgundyText, true, 'top'), lineDs('통합 건당 도급비', comb.map(d=>d.labor), PALETTE.mustard, PALETTE.mustardText, true, 'bottom'), barDs('합산 물량', comb.map(d=>d.vol), PALETTE.volSumBg, PALETTE.volSumBorder)];
+        legendItems = [{type:'line',label:'통합 건당 간선비',color:PALETTE.burgundy},{type:'line',label:'통합 건당 도급비',color:PALETTE.mustard},{type:'bar',label:'합산 물량',bg:PALETTE.volSumBg,border:PALETTE.volSumBorder}];
       }
       renderFixedLegend('allHeroLegend', legendItems);
 
@@ -1073,10 +1073,10 @@
         type:'bar',
         data:{ labels:comb.map(d=>d.date), datasets:ds },
         options:{
-          layout:{padding:{top:24, bottom:8, left:6, right:6}},
+          layout:{padding:{top:26, bottom:8, left:6, right:6}},
           plugins:{ legend:{ display:false } },
           scales:{
-            x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 30, font:{ size: 10 } } },
+            x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 30, font:{ size: 10.5 } } },
             yVol:{ type:'linear', position:'left', beginAtZero:true, ticks:{ color:'transparent' } },
             yCost:{ type:'linear', position:'right', beginAtZero:true, ticks:{ color:'transparent' } }
           },
@@ -1107,16 +1107,16 @@
       { t:'출차 정시율', v:`${s.ontime.toFixed(1)} %`, s:`목표 ${targets.ontime}% 이상`, b:pOn?'달성':'미달', c:pOn?'ok':'miss' },
       { t:'인당 시간당 처리량', v:`${s.upph.toFixed(1)} 건/인·H`, s:`목표 ${targets.upph} 이상`, b:pUp?'달성':'미달', c:pUp?'ok':'miss' },
       { t:'전체 간선비', v:s.lhCost?`₩${s.lhCost.toLocaleString()}`:'-', s:weekText, b:weekText, c:'neutral' },
-      { t:'간선 건당단가', v:`${s.linehaul.toFixed(1)} 원/건`, s:`목표 ${targets.linehaul}원 이하`, b:pLh?'달성':'미달', c:pLh?'ok':'miss' },
+      { t:'간선 건당 단가', v:`${s.linehaul.toFixed(1)} 원/건`, s:`목표 ${targets.linehaul}원 이하`, b:pLh?'달성':'미달', c:pLh?'ok':'miss' },
       { t:'전체 도급비', v:s.lbCost?`₩${s.lbCost.toLocaleString()}`:'-', s:weekText, b:weekText, c:'neutral' },
-      { t:'도급 건당단가', v:`${s.labor.toFixed(1)} 원/건`, s:`목표 ${targets.labor}원 이하`, b:pLb?'달성':'미달', c:pLb?'ok':'miss' }
+      { t:'도급 건당 단가', v:`${s.labor.toFixed(1)} 원/건`, s:`목표 ${targets.labor}원 이하`, b:pLb?'달성':'미달', c:pLb?'ok':'miss' }
     ].map(x => `<div class="kpi-card"><div class="kpi-top"><span class="kpi-title">${x.t}</span><span class="badge ${x.c}">${x.b}</span></div><div class="kpi-body"><div class="kpi-val">${x.v}</div><div class="kpi-sub">${x.s}</div></div></div>`).join('');
 
     document.getElementById('kpiTableBody').innerHTML = [
       ['출차','출차 정시율',`${targets.ontime}%`,`${s.ontime.toFixed(1)}%`,pOn],
       ['품질','오분류·오상차율',`${targets.misload}%`,`${s.misload.toFixed(3)}%`,pMis],
       ['생산성','인당 시간당 처리량',`${targets.upph} 건/인·H`,`${s.upph.toFixed(1)} 건/인·H`,pUp],
-      ['비용','간선 건당단가',`${targets.linehaul} 원/건`,`${s.linehaul.toFixed(1)} 원/건`,pLh],
+      ['비용','간선 건당 단가',`${targets.linehaul} 원/건`,`${s.linehaul.toFixed(1)} 원/건`,pLh],
       ['비용','건당 도급 인건비',`${targets.labor} 원/건`,`${s.labor.toFixed(1)} 원/건`,pLb]
     ].map(([cat,name,t,a,ok]) => `<tr><td class="num-muted">${cat}</td><td class="num-muted">${name}</td><td class="num-muted" style="text-align:right;">${t}</td><td class="num-muted" style="text-align:right;">${a}</td><td style="text-align:center;"><span class="badge ${ok?'ok':'miss'}">${ok?'달성':'미달'}</span></td></tr>`).join('');
 
@@ -1152,7 +1152,7 @@
       data:{
         labels: list.map(u => u.name),
         datasets:[{
-          label:'평균단가',
+          label:'평균 단가',
           data: list.map(u => u.periodAvg),
           backgroundColor: rankColors.bg,
           borderColor: rankColors.border,
