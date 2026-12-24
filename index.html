@@ -274,10 +274,10 @@
     .filter-bar input { flex:1; }
     .unit-chart-box {
       position:relative;
-      width:100%;
+      width:96%;
+      margin:0 auto 10px;
       height:245px;
       flex-shrink:0;
-      margin-bottom:10px;
       padding:6px 8px 10px;
       background:#f8fafc;
       border-radius:6px;
@@ -315,7 +315,7 @@
       .axis-dock.left { width:56px; }
       .axis-dock.right { width:62px; }
       .filter-bar { flex-direction:column; gap:6px; }
-      .unit-chart-box { height:255px; }
+      .unit-chart-box { width:100%; height:255px; }
     }
   </style>
 </head>
@@ -1258,7 +1258,7 @@
 
     document.getElementById('unitTableBody').innerHTML = list.map(u => `<tr><td class="num-muted">${u.region}</td><td class="num-muted">${u.name}</td><td class="num-muted" style="text-align:right;">₩${u.periodAvg.toLocaleString()}</td></tr>`).join('');
 
-    setInnerScrollWidth('unitInner', list.length, 52, true);
+    setInnerScrollWidth('unitInner', list.length, 42, true);
     const rankColors = getRankGradientColors(list.length);
 
     resetChart('unitChart', {
@@ -1279,7 +1279,7 @@
         layout:{padding:{top:8, right:12, bottom:16}},
         plugins:{legend:{display:false}},
         scales:{
-          x:{ ticks:{ font:{size: 9.5}, maxRotation: 45, minRotation: 35, autoSkip: false } },
+          x:{ ticks:{ font:{size: 9.5}, maxRotation: 45, minRotation: 45, autoSkip: false } },
           y:{ beginAtZero:true, ticks:{font:{size: 9.5},callback:v => '₩' + Number(v).toLocaleString()} }
         }
       }
