@@ -84,7 +84,16 @@
     .kpi-sub { font-size:11.5px; color:var(--muted); }
 
     .dashboard-stack { display:flex; flex-direction:column; gap:16px; }
-    .full-status-panel { background:var(--card); border-radius:10px; border:1px solid var(--border); box-shadow:0 2px 6px rgba(39,73,109,0.06); overflow:hidden; }
+    .full-status-panel {
+      background:var(--card);
+      border-radius:10px;
+      border:1px solid var(--border);
+      box-shadow:0 2px 6px rgba(39,73,109,0.06);
+      overflow:hidden;
+      width:100%;
+      max-width:1040px;
+      margin:0 auto;
+    }
     .full-chart-panel { background:var(--card); border-radius:10px; border:1px solid var(--border); box-shadow:0 2px 6px rgba(39,73,109,0.06); display:flex; flex-direction:column; height:490px; overflow:hidden; }
     .bottom-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:stretch; }
     .bottom-grid > .panel { height:540px; }
@@ -140,7 +149,7 @@
     .chart-stage {
       position:relative;
       flex:1;
-      min-height:0;
+      min-height:320px;
       width:100%;
       display:flex;
       flex-direction:column;
@@ -187,7 +196,7 @@
     .chart-body-dock {
       position:relative;
       flex:1;
-      min-height:0;
+      min-height:260px;
       width:100%;
       display:flex;
       overflow:hidden;
@@ -211,12 +220,12 @@
       overflow-y:hidden;
       -webkit-overflow-scrolling:touch;
     }
-    .chart-inner { position:relative; height:100%; min-width:100%; }
+    .chart-inner { position:relative; height:100%; min-height:260px; min-width:100%; }
 
     table { width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed; }
     .cost-table { width:100%; min-width:560px; }
-    .kpi-table { width:100%; min-width:600px; font-size:13px; }
-    .kpi-table th, .kpi-table td { padding:10px 10px; }
+    .kpi-table { width:100%; min-width:520px; font-size:13px; }
+    .kpi-table th, .kpi-table td { padding:9px 10px; }
     th,td { padding:8px 8px; border-bottom:1px solid #e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .kpi-table tbody tr:last-child td { border-bottom:none; }
     th { background:var(--slate-blue); color:#fff; font-weight:600; position:sticky; top:0; z-index:1; }
@@ -657,7 +666,7 @@
     if (!inner) return;
     const wrap = inner.parentElement;
     const wrapW = wrap ? wrap.clientWidth : 320;
-    const targetW = Math.max(wrapW, count * perItemPx);
+    const targetW = Math.max(wrapW || 320, count * perItemPx);
     inner.style.width = `${targetW}px`;
   }
 
@@ -714,7 +723,7 @@
         ctx.moveTo(axisX, y);
         ctx.lineTo(axisX + (side === 'left' ? -5 : 5), y);
         ctx.stroke();
-        const label = scale.options?.ticks?.callback ? scale.options.ticks.callback(t.value) : String(t.label ?? t.value);
+        const label = Number(t.value).toLocaleString();
         ctx.fillText(label, side === 'left' ? w - 9 : 9, y);
       });
 
@@ -999,16 +1008,17 @@
         plugins:{ legend:{ display:false } },
         scales:{
           x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 30, font:{ size: 10 } } },
-          yVol:{ type:'linear', position:'left', beginAtZero:true, display:false },
-          yCost:{ type:'linear', position:'right', beginAtZero:true, suggestedMax:maxCost, display:false }
+          yVol:{ type:'linear', position:'left', beginAtZero:true, ticks:{ color:'transparent' }, grid:{ color:'rgba(203,213,225,0.45)' } },
+          yCost:{ type:'linear', position:'right', beginAtZero:true, suggestedMax:maxCost, ticks:{ color:'transparent' }, grid:{ drawOnChartArea:false } }
         },
         animation:{
+          duration: 0,
           onComplete: () => drawDockedAxes(c, leftAxisId, rightAxisId, true, true)
         }
       }
     });
     c.$targetCfg = opts.targets;
-    drawDockedAxes(c, leftAxisId, rightAxisId, true, true);
+    requestAnimationFrame(() => drawDockedAxes(c, leftAxisId, rightAxisId, true, true));
   }
 
   function renderShiftDailyCostRows(rows) {
@@ -1072,13 +1082,13 @@
           plugins:{ legend:{ display:false } },
           scales:{
             x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 30, font:{ size: 10 } } },
-            yVol:{ type:'linear', position:'left', beginAtZero:true, display:false },
-            yCost:{ type:'linear', position:'right', beginAtZero:true, display:false }
+            yVol:{ type:'linear', position:'left', beginAtZero:true, ticks:{ color:'transparent' } },
+            yCost:{ type:'linear', position:'right', beginAtZero:true, ticks:{ color:'transparent' } }
           },
-          animation:{ onComplete: () => drawDockedAxes(heroChart, 'allHeroAxisLeft', 'allHeroAxisRight', useVol || !useCost, useCost) }
+          animation:{ duration: 0, onComplete: () => drawDockedAxes(heroChart, 'allHeroAxisLeft', 'allHeroAxisRight', useVol || !useCost, useCost) }
         }
       });
-      drawDockedAxes(heroChart, 'allHeroAxisLeft', 'allHeroAxisRight', useVol || !useCost, useCost);
+      requestAnimationFrame(() => drawDockedAxes(heroChart, 'allHeroAxisLeft', 'allHeroAxisRight', useVol || !useCost, useCost));
 
       document.getElementById('allDayMeta').textContent = `물량 ${dayS.vol.toLocaleString()}건 · 간선 ₩${dayS.lhCost.toLocaleString()} (건당 ₩${dayS.linehaul.toFixed(1)}) · 도급 ₩${dayS.lbCost.toLocaleString()} (건당 ₩${dayS.labor.toFixed(1)})`;
       document.getElementById('allDawnMeta').textContent = `물량 ${dawnS.vol.toLocaleString()}건 · 간선 ₩${dawnS.lhCost.toLocaleString()} (건당 ₩${dawnS.linehaul.toFixed(1)}) · 도급 ₩${dawnS.lbCost.toLocaleString()} (건당 ₩${dawnS.labor.toFixed(1)})`;
