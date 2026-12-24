@@ -36,9 +36,7 @@
       color:var(--text);
       overflow-x:hidden;
     }
-    body {
-      padding:20px 24px 36px;
-    }
+    body { padding:20px 24px 36px; }
     .container { max-width:1380px; margin:0 auto; width:100%; }
 
     header {
@@ -133,11 +131,12 @@
     .panel-content { padding:14px 18px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
     .panel-scroll { flex:1; min-height:110px; overflow-y:auto; overflow-x:auto; border:1px solid #cbd5e1; border-radius:6px; -webkit-overflow-scrolling:touch; }
     .chart-wrap { position:relative; flex:1; min-height:0; width:100%; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
+    .chart-inner { position:relative; height:100%; min-width:100%; }
 
-    table { width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed; }
-    .cost-table { min-width:650px; }
-    .kpi-table { min-width:460px; }
-    th,td { padding:7px 9px; border-bottom:1px solid #e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    table { width:100%; border-collapse:collapse; font-size:12px; table-layout:fixed; }
+    .cost-table { width:100%; min-width:520px; }
+    .kpi-table { width:100%; min-width:440px; }
+    th,td { padding:7px 7px; border-bottom:1px solid #e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     th { background:var(--slate-blue); color:#fff; font-weight:600; position:sticky; top:0; z-index:1; }
     tbody tr:nth-child(even) { background:#f8fafc; }
     tbody tr:hover { background:#eff6ff; }
@@ -166,7 +165,7 @@
     .unit-chart-box {
       position:relative;
       width:100%;
-      height:255px;
+      height:230px;
       flex-shrink:0;
       margin-bottom:10px;
       padding:8px 10px 4px;
@@ -183,7 +182,6 @@
       header { padding:14px 14px; border-radius:10px; margin-bottom:12px; }
       header h1 { font-size:17px; }
       header p { font-size:11.5px; }
-
       .period-box { width:100%; gap:8px; }
       .shift-toggle { width:100%; }
       .shift-btn { flex:1; padding:7px 8px; font-size:12.5px; text-align:center; }
@@ -191,32 +189,21 @@
       .period-box label { font-size:11.5px; }
       .period-select { flex:1; min-width:0; padding:6px 6px; font-size:12px; }
       .refresh-btn { width:100%; padding:7px 10px; font-size:12.5px; }
-
       .kpi-grid { grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:12px; }
       .kpi-top { padding:7px 10px; }
       .kpi-title { font-size:11px; }
       .kpi-body { padding:10px 11px; }
       .kpi-val { font-size:17px; }
       .kpi-sub { font-size:11px; }
-
       .panel-header, .all-hero-header { padding:11px 12px; }
       .panel-header h2, .all-hero-header h2 { font-size:14px; }
       .panel-content { padding:10px 10px; }
-
       .all-subtabs { width:100%; display:grid; grid-template-columns:repeat(2,1fr); gap:4px; }
       .all-subtab-btn { width:100%; padding:6px 8px; font-size:12px; text-align:center; }
-
-      .shift-section-banner {
-        flex-direction:column;
-        align-items:flex-start;
-        gap:4px;
-        padding:10px 12px;
-        font-size:13.5px;
-      }
+      .shift-section-banner { flex-direction:column; align-items:flex-start; gap:4px; padding:10px 12px; font-size:13.5px; }
       .shift-section-meta { font-size:11px; line-height:1.4; width:100%; }
-
       .filter-bar { flex-direction:column; gap:6px; }
-      .unit-chart-box { height:260px; padding:8px 8px 4px; }
+      .unit-chart-box { height:240px; padding:8px 8px 4px; }
     }
   </style>
 </head>
@@ -268,7 +255,9 @@
           <button id="subtabVolume" class="all-subtab-btn" onclick="switchAllSubTab('volume')">물량</button>
         </div>
       </div>
-      <div class="panel-content"><div class="chart-wrap"><canvas id="allHeroChart"></canvas></div></div>
+      <div class="panel-content">
+        <div class="chart-wrap"><div class="chart-inner" id="allHeroInner"><canvas id="allHeroChart"></canvas></div></div>
+      </div>
     </div>
 
     <div class="all-shift-stack">
@@ -280,7 +269,7 @@
         <div class="shift-split-grid">
           <div class="split-chart-box">
             <p class="sub-caption">당일 물동량 · 건당 간선비 · 건당 도급비</p>
-            <div class="chart-wrap"><canvas id="allDayChart"></canvas></div>
+            <div class="chart-wrap"><div class="chart-inner" id="allDayInner"><canvas id="allDayChart"></canvas></div></div>
           </div>
           <div class="split-table-box">
             <p class="sub-caption">당일 일별 집계 (일간·건당 간선비 / 일간·건당 도급비)</p>
@@ -288,9 +277,9 @@
               <table class="cost-table">
                 <thead>
                   <tr>
-                    <th style="text-align:left;width:15%;">일자</th>
+                    <th style="text-align:left;width:16%;">일자</th>
                     <th style="text-align:right;width:15%;">당일물량</th>
-                    <th style="text-align:right;width:19%;">일간 간선비</th>
+                    <th style="text-align:right;width:18%;">일간 간선비</th>
                     <th style="text-align:right;width:15%;">건당간선비</th>
                     <th style="text-align:right;width:20%;">일간 도급비</th>
                     <th style="text-align:right;width:16%;">건당도급비</th>
@@ -311,7 +300,7 @@
         <div class="shift-split-grid">
           <div class="split-chart-box">
             <p class="sub-caption">새벽 물동량 · 건당 간선비 · 건당 도급비</p>
-            <div class="chart-wrap"><canvas id="allDawnChart"></canvas></div>
+            <div class="chart-wrap"><div class="chart-inner" id="allDawnInner"><canvas id="allDawnChart"></canvas></div></div>
           </div>
           <div class="split-table-box">
             <p class="sub-caption">새벽 일별 집계 (일간·건당 간선비 / 일간·건당 도급비)</p>
@@ -319,9 +308,9 @@
               <table class="cost-table">
                 <thead>
                   <tr>
-                    <th style="text-align:left;width:15%;">일자</th>
+                    <th style="text-align:left;width:16%;">일자</th>
                     <th style="text-align:right;width:15%;">새벽물량</th>
-                    <th style="text-align:right;width:19%;">일간 간선비</th>
+                    <th style="text-align:right;width:18%;">일간 간선비</th>
                     <th style="text-align:right;width:15%;">건당간선비</th>
                     <th style="text-align:right;width:20%;">일간 도급비</th>
                     <th style="text-align:right;width:16%;">건당도급비</th>
@@ -342,7 +331,9 @@
         <h2>일별 물동량 & 건당 단가 추이</h2>
         <p id="dailyChartDesc" class="desc"></p>
       </div>
-      <div class="panel-content"><div class="chart-wrap"><canvas id="dailyChart"></canvas></div></div>
+      <div class="panel-content">
+        <div class="chart-wrap"><div class="chart-inner" id="dailyInner"><canvas id="dailyChart"></canvas></div></div>
+      </div>
     </div>
 
     <div class="panel">
@@ -353,7 +344,7 @@
       <div class="panel-content">
         <div class="panel-scroll">
           <table class="kpi-table">
-            <thead><tr><th style="text-align:left;width:14%;">구분</th><th style="text-align:left;width:30%;">핵심 KPI</th><th style="text-align:right;width:18%;">목표치</th><th style="text-align:right;width:20%;">현재 실적</th><th style="text-align:center;width:18%;">달성 여부</th></tr></thead>
+            <thead><tr><th style="text-align:left;width:14%;">구분</th><th style="text-align:left;width:32%;">핵심 KPI</th><th style="text-align:right;width:18%;">목표치</th><th style="text-align:right;width:19%;">현재 실적</th><th style="text-align:center;width:17%;">달성 여부</th></tr></thead>
             <tbody id="kpiTableBody"></tbody>
           </table>
         </div>
@@ -370,9 +361,9 @@
           <table class="cost-table">
             <thead>
               <tr>
-                <th style="text-align:left;width:15%;">일자</th>
+                <th style="text-align:left;width:16%;">일자</th>
                 <th style="text-align:right;width:15%;">전체물량</th>
-                <th style="text-align:right;width:19%;">일간 간선비</th>
+                <th style="text-align:right;width:18%;">일간 간선비</th>
                 <th style="text-align:right;width:15%;">건당간선비</th>
                 <th style="text-align:right;width:20%;">일간 도급비</th>
                 <th style="text-align:right;width:16%;">건당도급비</th>
@@ -401,7 +392,7 @@
           <input type="text" id="unitSearch" placeholder="유닛명 검색" oninput="renderUnitSection()" />
         </div>
         <div class="unit-chart-box">
-          <canvas id="unitChart"></canvas>
+          <div class="chart-inner" id="unitInner"><canvas id="unitChart"></canvas></div>
         </div>
         <div class="panel-scroll">
           <table>
@@ -445,16 +436,8 @@
   const isMobileView = () => window.innerWidth <= 768;
 
   const shiftCache = {
-    day: {
-      targets: { ontime:98.0, misload:0.01, upph:150.0, linehaul:400, labor:150 },
-      dailyData: [],
-      units: []
-    },
-    dawn: {
-      targets: { ontime:98.0, misload:0.01, upph:150.0, linehaul:800, labor:200 },
-      dailyData: [],
-      units: []
-    }
+    day: { targets: { ontime:98.0, misload:0.01, upph:150.0, linehaul:400, labor:150 }, dailyData: [], units: [] },
+    dawn: { targets: { ontime:98.0, misload:0.01, upph:150.0, linehaul:800, labor:200 }, dailyData: [], units: [] }
   };
 
   Chart.register({
@@ -521,20 +504,12 @@
   }
 
   function lerpColor(a, b, t) {
-    return {
-      r: Math.round(a.r + (b.r - a.r) * t),
-      g: Math.round(a.g + (b.g - a.g) * t),
-      b: Math.round(a.b + (b.b - a.b) * t)
-    };
+    return { r: Math.round(a.r + (b.r - a.r) * t), g: Math.round(a.g + (b.g - a.g) * t), b: Math.round(a.b + (b.b - a.b) * t) };
   }
 
   function getRankGradientColors(count) {
     if (count <= 0) return { bg: [], border: [] };
-    const stops = [
-      { r: 204, g: 92,  b: 92  },
-      { r: 120, g: 144, b: 170 },
-      { r: 59,  g: 105, b: 152 }
-    ];
+    const stops = [{ r: 204, g: 92, b: 92 }, { r: 120, g: 144, b: 170 }, { r: 59, g: 105, b: 152 }];
     const bg = [], border = [];
     for (let i = 0; i < count; i++) {
       const ratio = count === 1 ? 0 : i / (count - 1);
@@ -559,27 +534,13 @@
     return 0;
   }
 
-  function prepareScrollableCanvas(canvasId, count, perItemPx, minWidthOverride = 0) {
-    const canvas = document.getElementById(canvasId);
-    if (!canvas) return false;
-    const wrap = canvas.parentElement;
+  function setInnerScrollWidth(innerId, count, perItemPx) {
+    const inner = document.getElementById(innerId);
+    if (!inner) return;
+    const wrap = inner.parentElement;
     const wrapW = wrap ? wrap.clientWidth : 320;
-    const wrapH = wrap ? (wrap.clientHeight || 270) : 270;
-    const neededW = count * perItemPx;
-    const shouldScroll = count > 0 && (neededW > wrapW || minWidthOverride > wrapW);
-
-    if (shouldScroll) {
-      const targetW = Math.max(wrapW, neededW, minWidthOverride);
-      const dpr = Math.min(window.devicePixelRatio || 1, 3);
-      canvas.style.width = `${targetW}px`;
-      canvas.style.height = `${wrapH}px`;
-      canvas.width = Math.round(targetW * dpr);
-      canvas.height = Math.round(wrapH * dpr);
-      return true;
-    }
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    return false;
+    const targetW = Math.max(wrapW, count * perItemPx);
+    inner.style.width = `${targetW}px`;
   }
 
   async function fetchShift(shiftKey) {
@@ -788,64 +749,60 @@
   }
 
   let charts = {};
-  const resetChart = (id, cfg, manualSize = false) => {
+  const resetChart = (id, cfg) => {
     if (charts[id]) charts[id].destroy();
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     charts[id] = new Chart(document.getElementById(id), {
       ...cfg,
-      options: { ...cfg.options, responsive: !manualSize, maintainAspectRatio: false, devicePixelRatio: dpr }
+      options: { ...cfg.options, responsive: true, maintainAspectRatio: false, devicePixelRatio: dpr }
     });
     return charts[id];
   };
 
-  function lineDs(label, data, color, textColor, showVal = true, alignDir = 'top') {
+  function lineDs(label, data, color, textColor, showVal = false, alignDir = 'top') {
     const mobile = isMobileView();
     return {
-      label, data, type:'line', borderColor:color, backgroundColor:color, pointRadius: mobile ? 4 : 3.5, tension:0.35, yAxisID:'yCost', order:1, spanGaps:true,
+      label, data, type:'line', borderColor:color, backgroundColor:color, pointRadius: mobile ? 3.5 : 3, tension:0.35, yAxisID:'yCost', order:1, spanGaps:true,
       datalabels: {
         display: ctx => showVal && ctx.dataset.data[ctx.dataIndex] !== null && ctx.dataset.data[ctx.dataIndex] !== undefined,
-        clip: false, align: alignDir, anchor: alignDir === 'bottom' ? 'start' : 'end', offset: 4,
-        color: textColor, backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: 4,
-        padding: { top:1.5, bottom:1.5, left:3.5, right:3.5 }, font: { weight:'bold', size: mobile ? 12 : 9.5 },
+        clip: true, align: alignDir, anchor: alignDir === 'bottom' ? 'start' : 'end', offset: 3,
+        color: textColor, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 3,
+        padding: { top:1, bottom:1, left:3, right:3 }, font: { weight:'bold', size: 9 },
         formatter: v => '₩' + Number(v).toFixed(1)
       }
     };
   }
 
   function barDs(label, data, bg, border, showVal = false) {
-    const mobile = isMobileView();
     return {
-      label, data, type:'bar', backgroundColor:bg, borderColor:border, borderWidth:1.2, borderRadius:5, yAxisID:'yVol', order:2,
-      datalabels: {
-        display: showVal, clip: false, align:'top', anchor:'end', offset:2, color:'#1e3a5f', font:{weight:'bold',size: mobile ? 10 : 9.5},
-        formatter: v => v ? Number(v).toLocaleString() : ''
-      }
+      label, data, type:'bar', backgroundColor:bg, borderColor:border, borderWidth:1.2, borderRadius:4, yAxisID:'yVol', order:2,
+      datalabels: { display: showVal, clip: true, align:'top', anchor:'end', offset:2, color:'#1e3a5f', font:{weight:'bold',size:9}, formatter: v => v ? Number(v).toLocaleString() : '' }
     };
   }
 
-  function makeCostVolChart(id, rows, opts) {
-    const mobile = isMobileView();
-    const manualSize = prepareScrollableCanvas(id, rows.length, mobile ? 78 : 72);
-    const maxCost = Math.max(680, ...rows.map(d => Math.max(d.linehaul || 0, d.labor || 0)), (opts.targets?.linehaul || 0) + 120, (opts.targets?.labor || 0) + 120) + 150;
+  function makeCostVolChart(id, innerId, rows, opts) {
+    setInnerScrollWidth(innerId, rows.length, 52);
+    const showVal = rows.length <= 14;
+    const maxCost = Math.max(680, ...rows.map(d => Math.max(d.linehaul || 0, d.labor || 0)), (opts.targets?.linehaul || 0) + 120, (opts.targets?.labor || 0) + 120) + 120;
     const c = resetChart(id, {
       type:'bar',
       data:{
         labels: rows.map(d => d.date),
         datasets:[
-          lineDs(`건당 간선비 (목표 ₩${opts.targets.linehaul})`, rows.map(d => d.linehaul), PALETTE.burgundy, PALETTE.burgundyText, true, 'top'),
-          lineDs(`건당 도급비 (목표 ₩${opts.targets.labor})`, rows.map(d => d.labor), PALETTE.mustard, PALETTE.mustardText, true, 'bottom'),
+          lineDs(`건당 간선비 (목표 ₩${opts.targets.linehaul})`, rows.map(d => d.linehaul), PALETTE.burgundy, PALETTE.burgundyText, showVal, 'top'),
+          lineDs(`건당 도급비 (목표 ₩${opts.targets.labor})`, rows.map(d => d.labor), PALETTE.mustard, PALETTE.mustardText, showVal, 'bottom'),
           barDs(opts.volLabel, rows.map(d => d.vol), opts.volBg, opts.volBorder)
         ]
       },
       options:{
-        layout:{padding:{top:30, bottom:12}},
+        layout:{padding:{top:16, bottom:4}},
         scales:{
-          x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 0, font:{ size: 11 } } },
-          yVol:{ type:'linear', position:'left', beginAtZero:true, title:{display:true,text:'물량(건)'}, ticks:{ font:{ size: 11 } } },
-          yCost:{ type:'linear', position:'right', beginAtZero:true, suggestedMax:maxCost, grid:{drawOnChartArea:false}, title:{display:true,text:'단가(원/건)'}, ticks:{ font:{ size: 11 } } }
+          x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 30, font:{ size: 10 } } },
+          yVol:{ type:'linear', position:'left', beginAtZero:true, title:{display:true,text:'물량(건)'}, ticks:{ font:{ size: 10 } } },
+          yCost:{ type:'linear', position:'right', beginAtZero:true, suggestedMax:maxCost, grid:{drawOnChartArea:false}, title:{display:true,text:'단가(원/건)'}, ticks:{ font:{ size: 10 } } }
         }
       }
-    }, manualSize);
+    });
     c.$targetCfg = opts.targets;
   }
 
@@ -855,7 +812,7 @@
       return `
         <tr>
           <td>${formatDateCell(d)}</td>
-          <td class="num-muted" style="text-align:right;">${d.vol.toLocaleString()} 건</td>
+          <td class="num-muted" style="text-align:right;">${d.vol.toLocaleString()}</td>
           <td style="text-align:right;"><span class="col-lh-cost">${lhDaily > 0 ? '₩'+lhDaily.toLocaleString() : '-'}</span></td>
           <td class="cell-lh-fill" style="text-align:right;"><span class="col-lh-unit">${d.linehaul!==null && d.linehaul!==undefined ? '₩'+Number(d.linehaul).toFixed(1) : '-'}</span></td>
           <td style="text-align:right;"><span class="col-lb-cost">${lbDaily > 0 ? '₩'+lbDaily.toLocaleString() : '-'}</span></td>
@@ -868,7 +825,6 @@
   function renderAll() {
     const period = document.getElementById('weekSelect').value;
     const weekText = { monthly:'월간 누적', w1:'1주차', w2:'2주차', w3:'3주차', w4:'4주차', w5:'5주차' }[period];
-    const mobile = isMobileView();
 
     if (currentShift === 'all') {
       const comb = combinedRows(period);
@@ -885,23 +841,24 @@
         { t:'통합 건당 도급비', v:`${(totVol ? totLb/totVol : 0).toFixed(1)} 원/건`, s:'가중평균', b:'평균', c:'neutral' }
       ].map(x => `<div class="kpi-card"><div class="kpi-top"><span class="kpi-title">${x.t}</span><span class="badge ${x.c}">${x.b}</span></div><div class="kpi-body"><div class="kpi-val">${x.v}</div><div class="kpi-sub">${x.s}</div></div></div>`).join('');
 
+      setInnerScrollWidth('allHeroInner', comb.length, 54);
+      const showVal = comb.length <= 14;
       let ds = [], useCost = true, useVol = true;
-      if (currentAllSubTab === 'linehaul') ds = [lineDs('당일 간선', comb.map(d=>d.dayLh), PALETTE.burgundy, PALETTE.burgundyText, true, 'top'), lineDs('새벽 간선', comb.map(d=>d.dawnLh), PALETTE.mustard, PALETTE.mustardText, true, 'bottom'), barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder)];
-      else if (currentAllSubTab === 'labor') ds = [lineDs('당일 도급', comb.map(d=>d.dayLb), PALETTE.burgundy, PALETTE.burgundyText, true, 'top'), lineDs('새벽 도급', comb.map(d=>d.dawnLb), PALETTE.mustard, PALETTE.mustardText, true, 'bottom'), barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder)];
-      else if (currentAllSubTab === 'volume') { useCost = false; ds = [barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, true), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, true), barDs('합산 물량', comb.map(d=>d.vol), PALETTE.volSumBg, PALETTE.volSumBorder, true)]; }
-      else ds = [lineDs('통합 건당간선비', comb.map(d=>d.linehaul), PALETTE.burgundy, PALETTE.burgundyText, true, 'top'), lineDs('통합 건당도급비', comb.map(d=>d.labor), PALETTE.mustard, PALETTE.mustardText, true, 'bottom'), barDs('합산 물량', comb.map(d=>d.vol), PALETTE.volSumBg, PALETTE.volSumBorder)];
+      if (currentAllSubTab === 'linehaul') ds = [lineDs('당일 간선', comb.map(d=>d.dayLh), PALETTE.burgundy, PALETTE.burgundyText, showVal, 'top'), lineDs('새벽 간선', comb.map(d=>d.dawnLh), PALETTE.mustard, PALETTE.mustardText, showVal, 'bottom'), barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder)];
+      else if (currentAllSubTab === 'labor') ds = [lineDs('당일 도급', comb.map(d=>d.dayLb), PALETTE.burgundy, PALETTE.burgundyText, showVal, 'top'), lineDs('새벽 도급', comb.map(d=>d.dawnLb), PALETTE.mustard, PALETTE.mustardText, showVal, 'bottom'), barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder)];
+      else if (currentAllSubTab === 'volume') { useCost = false; ds = [barDs('당일 물량', comb.map(d=>d.dayVol), PALETTE.volDayBg, PALETTE.volDayBorder, showVal), barDs('새벽 물량', comb.map(d=>d.dawnVol), PALETTE.volDawnBg, PALETTE.volDawnBorder, showVal), barDs('합산 물량', comb.map(d=>d.vol), PALETTE.volSumBg, PALETTE.volSumBorder, showVal)]; }
+      else ds = [lineDs('통합 건당간선비', comb.map(d=>d.linehaul), PALETTE.burgundy, PALETTE.burgundyText, showVal, 'top'), lineDs('통합 건당도급비', comb.map(d=>d.labor), PALETTE.mustard, PALETTE.mustardText, showVal, 'bottom'), barDs('합산 물량', comb.map(d=>d.vol), PALETTE.volSumBg, PALETTE.volSumBorder)];
 
-      const manualHero = prepareScrollableCanvas('allHeroChart', comb.length, mobile ? 80 : 72);
-      const scales = { x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 0, font:{ size: 11 } } } };
-      if (useVol) scales.yVol = { type:'linear', position:'left', beginAtZero:true, title:{display:true,text:'물량(건)'}, ticks:{ font:{ size: 11 } } };
-      if (useCost) scales.yCost = { type:'linear', position:useVol?'right':'left', beginAtZero:true, grid:{drawOnChartArea:!useVol}, title:{display:true,text:'단가(원/건)'}, ticks:{ font:{ size: 11 } } };
-      resetChart('allHeroChart', { type:'bar', data:{ labels:comb.map(d=>d.date), datasets:ds }, options:{ layout:{padding:{top:30, bottom:12}}, scales } }, manualHero);
+      const scales = { x:{ ticks:{ autoSkip: false, maxRotation: 45, minRotation: 30, font:{ size: 10 } } } };
+      if (useVol) scales.yVol = { type:'linear', position:'left', beginAtZero:true, title:{display:true,text:'물량(건)'}, ticks:{ font:{ size: 10 } } };
+      if (useCost) scales.yCost = { type:'linear', position:useVol?'right':'left', beginAtZero:true, grid:{drawOnChartArea:!useVol}, title:{display:true,text:'단가(원/건)'}, ticks:{ font:{ size: 10 } } };
+      resetChart('allHeroChart', { type:'bar', data:{ labels:comb.map(d=>d.date), datasets:ds }, options:{ layout:{padding:{top:16, bottom:4}}, scales } });
 
       document.getElementById('allDayMeta').textContent = `물량 ${dayS.vol.toLocaleString()}건 · 간선 ₩${dayS.lhCost.toLocaleString()} (건당 ₩${dayS.linehaul.toFixed(1)}) · 도급 ₩${dayS.lbCost.toLocaleString()} (건당 ₩${dayS.labor.toFixed(1)})`;
       document.getElementById('allDawnMeta').textContent = `물량 ${dawnS.vol.toLocaleString()}건 · 간선 ₩${dawnS.lhCost.toLocaleString()} (건당 ₩${dawnS.linehaul.toFixed(1)}) · 도급 ₩${dawnS.lbCost.toLocaleString()} (건당 ₩${dawnS.labor.toFixed(1)})`;
 
-      makeCostVolChart('allDayChart', dayR, { volLabel:'당일 물량', volBg:PALETTE.volSumBg, volBorder:PALETTE.volSumBorder, targets:shiftCache.day.targets });
-      makeCostVolChart('allDawnChart', dawnR, { volLabel:'새벽 물량', volBg:PALETTE.volSumBg, volBorder:PALETTE.volSumBorder, targets:shiftCache.dawn.targets });
+      makeCostVolChart('allDayChart', 'allDayInner', dayR, { volLabel:'당일 물량', volBg:PALETTE.volSumBg, volBorder:PALETTE.volSumBorder, targets:shiftCache.day.targets });
+      makeCostVolChart('allDawnChart', 'allDawnInner', dawnR, { volLabel:'새벽 물량', volBg:PALETTE.volSumBg, volBorder:PALETTE.volSumBorder, targets:shiftCache.dawn.targets });
       document.getElementById('allDayTableBody').innerHTML = renderShiftDailyCostRows(dayR);
       document.getElementById('allDawnTableBody').innerHTML = renderShiftDailyCostRows(dawnR);
       return;
@@ -934,7 +891,7 @@
     ].map(([cat,name,t,a,ok]) => `<tr><td class="num-muted">${cat}</td><td class="num-muted">${name}</td><td class="num-muted" style="text-align:right;">${t}</td><td class="num-muted" style="text-align:right;">${a}</td><td style="text-align:center;"><span class="badge ${ok?'ok':'miss'}">${ok?'달성':'미달'}</span></td></tr>`).join('');
 
     document.getElementById('dailyTableBody').innerHTML = renderShiftDailyCostRows(rows);
-    makeCostVolChart('dailyChart', rows, { volLabel:'전체 물동량 (건)', volBg:PALETTE.volSumBg, volBorder:PALETTE.volSumBorder, targets });
+    makeCostVolChart('dailyChart', 'dailyInner', rows, { volLabel:'전체 물동량 (건)', volBg:PALETTE.volSumBg, volBorder:PALETTE.volSumBorder, targets });
     renderUnitSection();
   }
 
@@ -944,7 +901,6 @@
     const kw = (document.getElementById('unitSearch').value || '').trim().toLowerCase();
     const period = document.getElementById('weekSelect').value;
     const ym = selectedYm();
-    const mobile = isMobileView();
 
     const list = (shiftCache[currentShift].units || []).map(u => {
       const entries = Object.entries(u.daily || {}).filter(([k, v]) => {
@@ -958,9 +914,8 @@
 
     document.getElementById('unitTableBody').innerHTML = list.map(u => `<tr><td class="num-muted">${u.region}</td><td class="num-muted">${u.name}</td><td class="num-muted" style="text-align:right;">₩${u.periodAvg.toLocaleString()}</td></tr>`).join('');
 
-    const manualUnit = prepareScrollableCanvas('unitChart', list.length, mobile ? 72 : 54);
+    setInnerScrollWidth('unitInner', list.length, 44);
     const rankColors = getRankGradientColors(list.length);
-    const dense = list.length > 20;
 
     resetChart('unitChart', {
       type:'bar',
@@ -977,14 +932,14 @@
         }]
       },
       options:{
-        layout:{padding:{top:10, right:12}},
+        layout:{padding:{top:8, right:8}},
         plugins:{legend:{display:false}},
         scales:{
-          x:{ ticks:{ font:{size: mobile ? 11 : (dense ? 9 : 10)}, maxRotation: 45, minRotation: 30, autoSkip: false } },
-          y:{ beginAtZero:true, ticks:{font:{size: 10},callback:v => '₩' + Number(v).toLocaleString()} }
+          x:{ ticks:{ font:{size: 9.5}, maxRotation: 45, minRotation: 30, autoSkip: false } },
+          y:{ beginAtZero:true, ticks:{font:{size: 9.5},callback:v => '₩' + Number(v).toLocaleString()} }
         }
       }
-    }, manualUnit);
+    });
   }
 
   let resizeTimer;
