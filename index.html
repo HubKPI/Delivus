@@ -1258,7 +1258,7 @@
 
     document.getElementById('unitTableBody').innerHTML = list.map(u => `<tr><td class="num-muted">${u.region}</td><td class="num-muted">${u.name}</td><td class="num-muted" style="text-align:right;">₩${u.periodAvg.toLocaleString()}</td></tr>`).join('');
 
-    setInnerScrollWidth('unitInner', list.length, 70, true);
+    setInnerScrollWidth('unitInner', list.length, 32, true);
     const rankColors = getRankGradientColors(list.length);
 
     resetChart('unitChart', {
@@ -1279,7 +1279,7 @@
         layout:{padding:{top:8, right:12, bottom:16}},
         plugins:{legend:{display:false}},
         scales:{
-          x:{ ticks:{ font:{size: 9.5}, maxRotation: 30, minRotation: 30, autoSkip: false } },
+          x:{ ticks:{ font:{size: 9.5}, maxRotation: 70, minRotation: 70, autoSkip: false } },
           y:{ beginAtZero:true, ticks:{font:{size: 9.5},callback:v => '₩' + Number(v).toLocaleString()} }
         }
       }
