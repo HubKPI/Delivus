@@ -159,7 +159,7 @@
       overflow:hidden;
     }
     .bottom-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:stretch; }
-    .bottom-grid > .panel { height:540px; }
+    .bottom-grid > .panel { height:560px; }
 
     @media (max-width:960px) {
       .bottom-grid { grid-template-columns:1fr; }
@@ -274,14 +274,14 @@
     .filter-bar input { flex:1; }
     .unit-chart-box {
       position:relative;
-      width:92%;
-      margin:0 auto 10px;
-      height:215px;
+      width:100%;
+      margin:0 0 10px;
+      height:285px;
       flex-shrink:0;
       padding:6px 8px 10px;
       background:#f8fafc;
       border-radius:6px;
-      border:1px solid #e2e8f0;
+      border:1px solid #cbd5e1;
       overflow-x:auto;
       overflow-y:hidden;
       -webkit-overflow-scrolling:touch;
@@ -315,7 +315,7 @@
       .axis-dock.left { width:56px; }
       .axis-dock.right { width:62px; }
       .filter-bar { flex-direction:column; gap:6px; }
-      .unit-chart-box { width:100%; height:225px; }
+      .unit-chart-box { width:100%; height:295px; }
     }
   </style>
 </head>
@@ -1289,10 +1289,10 @@
         }]
       },
       options:{
-        layout:{padding:{top:8, right:12, bottom:16}},
+        layout:{padding:{top:8, right:12, bottom:42}},
         plugins:{legend:{display:false}},
         scales:{
-          x:{ ticks:{ font:{size: 9.5}, maxRotation: 45, minRotation: 45, autoSkip: false } },
+          x:{ ticks:{ font:{size: 9.5}, maxRotation: 45, minRotation: 45, autoSkip: false, padding: 4 } },
           y:{ beginAtZero:true, ticks:{font:{size: 9.5},callback:v => '₩' + Number(v).toLocaleString()} }
         }
       }
