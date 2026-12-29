@@ -38,6 +38,7 @@
     .shift-btn.active { background:#fff; color:#1e3a5f; }
     .period-select, .refresh-btn { padding:6px 10px; border:1px solid #93c5fd; border-radius:8px; font-size:12.5px; font-weight:700; cursor:pointer; color:#fff; }
     .period-select { background:#1e3a5f; }
+    .chart-weekday-select { padding:4px 8px; border:1px solid var(--border); border-radius:6px; font-size:12px; font-weight:700; background:#fff; color:#1e3a5f; cursor:pointer; }
     .refresh-btn { background:rgba(255,255,255,.14); }
 
     .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:9px; margin-bottom:12px; }
@@ -55,6 +56,7 @@
     .panel-header, .all-hero-header { background:#f8fafc; border-bottom:1px solid #e2e8f0; padding:8px 14px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
     .panel-header h2, .all-hero-header h2 { margin:0; font-size:14.5px; color:#1e3a5f; }
     .panel-header h2::before, .all-hero-header h2::before { content:"■ "; color:var(--slate); font-size:11px; }
+    .panel-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
     .panel-content { padding:8px 14px 10px; flex:1; min-height:0; display:flex; flex-direction:column; gap:6px; overflow:hidden; }
     .full-chart-panel, .all-hero-panel { height:415px; }
     .bottom-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
@@ -135,6 +137,11 @@
           <option value="monthly" selected>월간 누적</option>
           <option value="w1">1주차</option><option value="w2">2주차</option><option value="w3">3주차</option><option value="w4">4주차</option><option value="w5">5주차</option>
         </select>
+        <select id="weekdaySelect" class="period-select weekday-sync" onchange="syncWeekdaySelect(this.value)">
+          <option value="ALL" selected>전체 요일</option>
+          <option value="월">월요일</option><option value="화">화요일</option><option value="수">수요일</option>
+          <option value="목">목요일</option><option value="금">금요일</option><option value="토">토요일</option><option value="일">일요일</option>
+        </select>
       </div>
       <button class="refresh-btn" onclick="syncAllSheets(true)">새로고침</button>
     </div>
@@ -146,11 +153,18 @@
     <div class="all-hero-panel">
       <div class="all-hero-header">
         <h2>일별 전체 비교 — 통합</h2>
-        <div class="all-subtabs">
-          <button id="subtabAll" class="all-subtab-btn active" onclick="switchAllSubTab('all')">전체</button>
-          <button id="subtabLinehaul" class="all-subtab-btn" onclick="switchAllSubTab('linehaul')">건당 간선비</button>
-          <button id="subtabLabor" class="all-subtab-btn" onclick="switchAllSubTab('labor')">건당 도급비</button>
-          <button id="subtabVolume" class="all-subtab-btn" onclick="switchAllSubTab('volume')">물량</button>
+        <div class="panel-controls">
+          <select class="chart-weekday-select weekday-sync" onchange="syncWeekdaySelect(this.value)">
+            <option value="ALL" selected>전체 요일</option>
+            <option value="월">월요일</option><option value="화">화요일</option><option value="수">수요일</option>
+            <option value="목">목요일</option><option value="금">금요일</option><option value="토">토요일</option><option value="일">일요일</option>
+          </select>
+          <div class="all-subtabs">
+            <button id="subtabAll" class="all-subtab-btn active" onclick="switchAllSubTab('all')">전체</button>
+            <button id="subtabLinehaul" class="all-subtab-btn" onclick="switchAllSubTab('linehaul')">건당 간선비</button>
+            <button id="subtabLabor" class="all-subtab-btn" onclick="switchAllSubTab('labor')">건당 도급비</button>
+            <button id="subtabVolume" class="all-subtab-btn" onclick="switchAllSubTab('volume')">물량</button>
+          </div>
         </div>
       </div>
       <div class="panel-content">
@@ -221,7 +235,16 @@
     </section>
 
     <section class="full-chart-panel">
-      <div class="panel-header"><h2>일별 물동량 &amp; 건당 단가 추이</h2></div>
+      <div class="panel-header">
+        <h2>일별 물동량 &amp; 건당 단가 추이</h2>
+        <div class="panel-controls">
+          <select class="chart-weekday-select weekday-sync" onchange="syncWeekdaySelect(this.value)">
+            <option value="ALL" selected>전체 요일</option>
+            <option value="월">월요일</option><option value="화">화요일</option><option value="수">수요일</option>
+            <option value="목">목요일</option><option value="금">금요일</option><option value="토">토요일</option><option value="일">일요일</option>
+          </select>
+        </div>
+      </div>
       <div class="panel-content">
         <div class="chart-stage">
           <div id="dailyLegend" class="chart-legend-fixed"></div>
@@ -271,8 +294,9 @@
   };
   const SHIFT_COLS = { day:{hours:30,upph:31,lbCost:32,lbUnit:33}, dawn:{hours:29,upph:30,lbCost:31,lbUnit:32} };
   const P = { lh:'#a61c47', lb:'#b86b14', volDay:'rgba(37,99,235,.52)', volDawn:'rgba(13,148,136,.45)', volSum:'rgba(71,85,105,.42)' };
+  const DOW_NAMES = ['일','월','화','수','목','금','토'];
 
-  let currentShift = 'day', currentAllSubTab = 'all', charts = {};
+  let currentShift = 'day', currentAllSubTab = 'all', currentWeekday = 'ALL', charts = {};
   const shiftCache = {
     day: { targets:{ontime:98,misload:.004,upph:111.5,linehaul:350,labor:178}, dailyData:[
       {week:'w1',dKey:'26-12-01',date:'12-01 (화)',vol:33155,linehaul:392.4,labor:163.2,lhCost:13009200,lbCost:5412000,hours:272,upphVal:121.9},
@@ -321,9 +345,23 @@
   };
   const weekOf = k => { const d=+k.slice(6,8); return d<=6?'w1':d<=13?'w2':d<=20?'w3':d<=27?'w4':'w5'; };
   const ymOf = k => { const m=String(k||'').match(/^(\d{2})-(\d{2})-/); return m?`20${m[1]}-${m[2]}`:'2026-12'; };
+  const dowOf = d => {
+    const m = String(d?.date || '').match(/\(([월화수목금토일])\)/);
+    if (m) return m[1];
+    const parts = String(d?.dKey || '').match(/^(\d{2})-(\d{2})-(\d{2})$/);
+    if (!parts) return '';
+    const dt = new Date(2000 + +parts[1], +parts[2] - 1, +parts[3]);
+    return Number.isNaN(dt.getTime()) ? '' : DOW_NAMES[dt.getDay()];
+  };
   const lhCost = d => d.lhCost>0 ? Math.round(d.lhCost) : (d.linehaul && d.vol ? Math.round(d.linehaul*d.vol) : 0);
   const lbCost = d => d.lbCost>0 ? Math.round(d.lbCost) : (d.labor && d.vol ? Math.round(d.labor*d.vol) : 0);
   const fmtDate = d => d.date.includes('(토)')?`<strong class="date-sat">${d.date}</strong>`:d.date.includes('(일)')?`<strong class="date-sun">${d.date}</strong>`:`<span class="num-muted">${d.date}</span>`;
+
+  function syncWeekdaySelect(val){
+    currentWeekday = val || 'ALL';
+    document.querySelectorAll('.weekday-sync').forEach(el => { el.value = currentWeekday; });
+    renderAll();
+  }
 
   function getRankGradientColors(count){
     if(!count) return {bg:[],border:[]};
@@ -427,8 +465,11 @@
 
   const rowsFor = (sk,p) => {
     const ym=`${yearSelect.value}-${monthSelect.value}`;
-    const list=(shiftCache[sk].dailyData||[]).filter(d=>ymOf(d.dKey)===ym&&d.vol>0);
-    return p==='monthly'?list:list.filter(d=>d.week===p);
+    const dow=currentWeekday;
+    let list=(shiftCache[sk].dailyData||[]).filter(d=>ymOf(d.dKey)===ym&&d.vol>0);
+    if (p!=='monthly') list=list.filter(d=>d.week===p);
+    if (dow!=='ALL') list=list.filter(d=>dowOf(d)===dow);
+    return list;
   };
   const summarize = rows => {
     const vol=rows.reduce((s,d)=>s+d.vol,0), lhc=rows.reduce((s,d)=>s+lhCost(d),0), lbc=rows.reduce((s,d)=>s+lbCost(d),0);
@@ -474,7 +515,8 @@
   function switchAllSubTab(t){ currentAllSubTab=t; ['all','linehaul','labor','volume'].forEach(k=>document.getElementById('subtab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('active',k===t)); renderAll(); }
 
   function renderAll(){
-    const p=weekSelect.value, scroll=p==='monthly', wt={monthly:'월간 누적',w1:'1주차',w2:'2주차',w3:'3주차',w4:'4주차',w5:'5주차'}[p];
+    const p=weekSelect.value, dow=currentWeekday, scroll=(p==='monthly'&&dow==='ALL')||rowsFor('day',p).length>10;
+    const wt={monthly:'월간 누적',w1:'1주차',w2:'2주차',w3:'3주차',w4:'4주차',w5:'5주차'}[p] + (dow==='ALL'?'':` · ${dow}요일`);
     if(currentShift==='all'){
       const dayR=rowsFor('day',p), dawnR=rowsFor('dawn',p), dayS=summarize(dayR), dawnS=summarize(dawnR);
       const map={};
@@ -491,33 +533,10 @@
       const showVol = currentAllSubTab === 'volume';
       const lhSeries = comb.map(d => !showLh ? null : (currentAllSubTab === 'linehaul' ? d.dayLh : d.linehaul));
       const lbSeries = comb.map(d => !showLb ? null : (currentAllSubTab === 'labor' ? d.dawnLb : d.labor));
-      const maxHeroCost = Math.max(
-        680,
-        ...lhSeries.filter(v => v != null),
-        ...lbSeries.filter(v => v != null)
-      ) + 150;
+      const maxHeroCost = Math.max(680, ...lhSeries.filter(v => v != null), ...lbSeries.filter(v => v != null)) + 150;
       const heroDs = (label, data, col, align) => ({
-        label,
-        data,
-        type:'line',
-        borderColor:col,
-        backgroundColor:col,
-        pointRadius:3.5,
-        tension:.35,
-        yAxisID:'yCost',
-        spanGaps:true,
-        datalabels:{
-          display:c=>c.dataset.data[c.dataIndex]!=null,
-          clip:false,
-          align,
-          anchor:align==='bottom'?'start':'end',
-          color:col,
-          backgroundColor:'rgba(255,255,255,.95)',
-          borderRadius:4,
-          padding:2,
-          font:{weight:'bold',size:10.5},
-          formatter:v=>'₩'+Number(v).toFixed(1)
-        }
+        label, data, type:'line', borderColor:col, backgroundColor:col, pointRadius:3.5, tension:.35, yAxisID:'yCost', spanGaps:true,
+        datalabels:{ display:c=>c.dataset.data[c.dataIndex]!=null, clip:false, align, anchor:align==='bottom'?'start':'end', color:col, backgroundColor:'rgba(255,255,255,.95)', borderRadius:4, padding:2, font:{weight:'bold',size:10.5}, formatter:v=>'₩'+Number(v).toFixed(1) }
       });
       const hc=charts.hero=new Chart(allHeroChart,{type:'bar',data:{labels:comb.map(d=>d.date),datasets:[
         heroDs('간선',lhSeries,P.lh,'top'),
@@ -552,9 +571,15 @@
 
   function renderUnitSection(){
     if(currentShift==='all') return;
-    const reg=regionFilter.value, kw=unitSearch.value.trim().toLowerCase(), p=weekSelect.value, ym=`${yearSelect.value}-${monthSelect.value}`;
+    const reg=regionFilter.value, kw=unitSearch.value.trim().toLowerCase(), p=weekSelect.value, dow=currentWeekday, ym=`${yearSelect.value}-${monthSelect.value}`;
     const list=(shiftCache[currentShift].units||[]).map(u=>{
-      const entries=Object.entries(u.daily||{}).filter(([k,v])=>{ const nk=normDate(k); return nk&&ymOf(nk)===ym&&v>0&&(p==='monthly'||weekOf(nk)===p); });
+      const entries=Object.entries(u.daily||{}).filter(([k,v])=>{
+        const nk=normDate(k);
+        if(!nk||ymOf(nk)!==ym||v<=0) return false;
+        if(p!=='monthly'&&weekOf(nk)!==p) return false;
+        if(dow!=='ALL'&&dowOf({dKey:nk})!==dow) return false;
+        return true;
+      });
       return {...u,periodAvg:entries.length?Math.round(entries.reduce((s,[,v])=>s+v,0)/entries.length):u.avg};
     }).filter(u=>(reg==='ALL'||u.region===reg)&&(!kw||u.name.toLowerCase().includes(kw))).sort((a,b)=>b.periodAvg-a.periodAvg);
     unitTableBody.innerHTML=list.length?list.map(u=>`<tr><td class="num-muted">${u.region}</td><td class="num-muted">${u.name}</td><td class="num-muted" style="text-align:right">₩${u.periodAvg.toLocaleString()}</td></tr>`).join(''):`<tr><td colspan="3" class="num-muted" style="text-align:center;padding:14px">유닛 데이터 없음</td></tr>`;
