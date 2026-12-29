@@ -336,8 +336,44 @@
     return {bg,border};
   }
 
+  function applyTargets(cache, sheets, json){
+    const next = { ...cache.targets };
+    const applyRow = (label, rawVal) => {
+      const k = String(label ?? '').replace(/\s+/g, '').toLowerCase();
+      const val = num(rawVal);
+      if (!Number.isFinite(val) || val <= 0) return;
+      if (k.includes('정시') || k.includes('ontime')) next.ontime = val;
+      else if (k.includes('오분류') || k.includes('오상차') || k.includes('misload')) next.misload = val > 1 ? val / 100 : val;
+      else if (k.includes('upph')) next.upph = val;
+      else if (k.includes('간선') || k.includes('linehaul')) next.linehaul = val;
+      else if (k.includes('도급') || k.includes('labor')) next.labor = val;
+    };
+
+    const objTargets = json?.targets || sheets?.targets || sheets?.목표 || sheets?.기준;
+    if (objTargets && !Array.isArray(objTargets) && typeof objTargets === 'object') {
+      Object.entries(objTargets).forEach(([key, val]) => applyRow(key, val));
+    }
+
+    const targetKey = Object.keys(sheets || {}).find(k => /목표|target|기준|kpi/i.test(k));
+    const targetRows = Array.isArray(objTargets) ? objTargets : (targetKey ? sheets[targetKey] : null);
+    if (Array.isArray(targetRows)) {
+      targetRows.forEach(r => {
+        if (Array.isArray(r)) {
+          const label = String(r[0] ?? '');
+          const val = r.slice(1).map(num).find(n => Number.isFinite(n) && n > 0);
+          if (val !== undefined) applyRow(label, val);
+        } else if (r && typeof r === 'object') {
+          applyRow(r.name ?? r.kpi ?? r.label ?? r.key, r.target ?? r.value ?? r.goal);
+        }
+      });
+    }
+    cache.targets = next;
+  }
+
   function applyPayload(sk, json){
     const sheets = json.sheets || json, cache = shiftCache[sk], cols = SHIFT_COLS[sk];
+    applyTargets(cache, sheets, json);
+
     const upphKey = Object.keys(sheets).find(k=>k.includes('02_')||(k.toUpperCase().includes('UPPH')&&!k.includes('시간대')));
     const depKey = Object.keys(sheets).find(k=>k.includes('출차'));
     const lhKey = Object.keys(sheets).find(k=>k.includes('간선')&&!k.includes('유닛'));
@@ -378,7 +414,7 @@
     const ok = (await Promise.all(['day','dawn'].map(async sk=>{
       const key='hub_kpi_cache_'+sk;
       if(!force){ try{ const c=JSON.parse(sessionStorage.getItem(key)||'null'); if(c&&Date.now()-c.ts<TTL){ applyPayload(sk,c.data); return true; } }catch(_){} }
-      try{ const r=await fetch(`${API_URLS[sk]}?compact=1`); const j=await r.json(); applyPayload(sk,j); sessionStorage.setItem(key,JSON.stringify({ts:Date.now(),data:j})); return true; }catch(_){ return false; }
+      try{ const r=await fetch(`${API_URLS[sk]}?compact=1&_t=${Date.now()}`,{cache:'no-store'}); const j=await r.json(); applyPayload(sk,j); sessionStorage.setItem(key,JSON.stringify({ts:Date.now(),data:j})); return true; }catch(_){ return false; }
     }))).filter(Boolean).length;
     syncStatus.className = ok?'sync-badge live':'sync-badge err';
     syncStatus.textContent = ok?`● 실시간 연동 (${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})})`:'● 캐시 표시 중';
