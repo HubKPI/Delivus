@@ -274,7 +274,7 @@
 
   let currentShift = 'day', currentAllSubTab = 'all', charts = {};
   const shiftCache = {
-    day: { targets:{ontime:98,misload:.01,upph:150,linehaul:400,labor:150}, dailyData:[
+    day: { targets:{ontime:98,misload:.004,upph:111.5,linehaul:350,labor:178}, dailyData:[
       {week:'w1',dKey:'26-12-01',date:'12-01 (화)',vol:33155,linehaul:392.4,labor:163.2,lhCost:13009200,lbCost:5412000,hours:272,upphVal:121.9},
       {week:'w1',dKey:'26-12-02',date:'12-02 (수)',vol:34037,linehaul:389.7,labor:161.3,lhCost:13264200,lbCost:5489000,hours:276,upphVal:123.3},
       {week:'w1',dKey:'26-12-03',date:'12-03 (목)',vol:43537,linehaul:332,labor:137.4,lhCost:14454300,lbCost:5983900,hours:276,upphVal:144.6},
@@ -285,7 +285,7 @@
       {week:'w2',dKey:'26-12-08',date:'12-08 (화)',vol:20539,linehaul:592.7,labor:253.6,lhCost:12173465,lbCost:5209000,hours:262,upphVal:78.4},
       {week:'w2',dKey:'26-12-09',date:'12-09 (수)',vol:22037,linehaul:557.8,labor:210.5,lhCost:12292239,lbCost:4638050,hours:233.5,upphVal:94.4}
     ], units:[] },
-    dawn: { targets:{ontime:98,misload:.01,upph:150,linehaul:800,labor:200}, dailyData:[
+    dawn: { targets:{ontime:98,misload:.004,upph:77,linehaul:882,labor:398}, dailyData:[
       {week:'w1',dKey:'26-12-01',date:'12-01 (화)',vol:8889,linehaul:895.2,labor:413,lhCost:7957550,lbCost:3670500,hours:121,upphVal:73.5},
       {week:'w1',dKey:'26-12-02',date:'12-02 (수)',vol:8374,linehaul:959.8,labor:436,lhCost:8037550,lbCost:3651500,hours:120.5,upphVal:69.5},
       {week:'w1',dKey:'26-12-03',date:'12-03 (목)',vol:7156,linehaul:1111.9,labor:503,lhCost:7956550,lbCost:3596500,hours:118.5,upphVal:60.4},
@@ -311,6 +311,7 @@
   }, ChartDataLabels);
 
   const num = v => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g,'')); return Number.isFinite(n) ? n : NaN; };
+  const fmtMisload = v => Number(v || 0).toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
   const normDate = raw => {
     const s = String(raw||'').trim();
     let m = s.match(/(\d{2,4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/);
@@ -339,27 +340,30 @@
   function applyTargets(cache, sheets, json){
     const next = { ...cache.targets };
     const applyRow = (label, rawVal) => {
-      const k = String(label ?? '').replace(/\s+/g, '').toLowerCase();
+      const k = String(label ?? '').replace(/\s+/g,'').toLowerCase();
       const val = num(rawVal);
       if (!Number.isFinite(val) || val <= 0) return;
       if (k.includes('정시') || k.includes('ontime')) next.ontime = val;
       else if (k.includes('오분류') || k.includes('오상차') || k.includes('misload')) next.misload = val > 1 ? val / 100 : val;
-      else if (k.includes('upph')) next.upph = val;
+      else if (k.includes('upph') || k.includes('처리량')) next.upph = val;
       else if (k.includes('간선') || k.includes('linehaul')) next.linehaul = val;
       else if (k.includes('도급') || k.includes('labor')) next.labor = val;
     };
 
-    const objTargets = json?.targets || sheets?.targets || sheets?.목표 || sheets?.기준;
+    const sheetMap = sheets || {};
+    const exact05Key = Object.keys(sheetMap).find(k => k.replace(/\s+/g,'').includes('05_목표'));
+    const fallbackKey = exact05Key || Object.keys(sheetMap).find(k => /목표|target|기준/i.test(k));
+
+    const objTargets = json?.targets || sheetMap.targets;
     if (objTargets && !Array.isArray(objTargets) && typeof objTargets === 'object') {
       Object.entries(objTargets).forEach(([key, val]) => applyRow(key, val));
     }
 
-    const targetKey = Object.keys(sheets || {}).find(k => /목표|target|기준|kpi/i.test(k));
-    const targetRows = Array.isArray(objTargets) ? objTargets : (targetKey ? sheets[targetKey] : null);
+    const targetRows = fallbackKey ? sheetMap[fallbackKey] : (Array.isArray(objTargets) ? objTargets : null);
     if (Array.isArray(targetRows)) {
       targetRows.forEach(r => {
         if (Array.isArray(r)) {
-          const label = String(r[0] ?? '');
+          const label = [r[0], r[1]].filter(Boolean).join(' ');
           const val = r.slice(1).map(num).find(n => Number.isFinite(n) && n > 0);
           if (val !== undefined) applyRow(label, val);
         } else if (r && typeof r === 'object') {
@@ -506,7 +510,7 @@
       ['전체 도급비',s.lbCost?'₩'+s.lbCost.toLocaleString():'-',wt,'neutral'],
       ['도급 건당',s.labor.toFixed(1)+' 원/건',ok.lb?'달성':'미달',ok.lb?'ok':'miss']
     ].map(([t,v,b,c])=>`<div class="kpi-card"><div class="kpi-top"><span>${t}</span><span class="badge ${c}">${b}</span></div><div class="kpi-body"><div class="kpi-val">${v}</div></div></div>`).join('');
-    kpiTableBody.innerHTML=[['출차','출차 정시율',targets.ontime+'%',s.ontime.toFixed(1)+'%',ok.on],['품질','오분류·오상차율',targets.misload+'%',s.misload.toFixed(3)+'%',ok.mis],['생산성','UPPH',targets.upph,s.upph.toFixed(1),ok.up],['비용','간선 건당',targets.linehaul,s.linehaul.toFixed(1),ok.lh],['비용','도급 건당',targets.labor,s.labor.toFixed(1),ok.lb]].map(([c,n,t,a,f])=>`<tr><td class="num-muted">${c}</td><td class="num-muted">${n}</td><td class="num-muted" style="text-align:right">${t}</td><td class="num-muted" style="text-align:right">${a}</td><td style="text-align:center"><span class="badge ${f?'ok':'miss'}">${f?'달성':'미달'}</span></td></tr>`).join('');
+    kpiTableBody.innerHTML=[['출차','출차 정시율',targets.ontime+'%',s.ontime.toFixed(1)+'%',ok.on],['품질','오분류·오상차율',fmtMisload(targets.misload)+'%',s.misload.toFixed(3)+'%',ok.mis],['생산성','UPPH',targets.upph,s.upph.toFixed(1),ok.up],['비용','간선 건당',targets.linehaul,s.linehaul.toFixed(1),ok.lh],['비용','도급 건당',targets.labor,s.labor.toFixed(1),ok.lb]].map(([c,n,t,a,f])=>`<tr><td class="num-muted">${c}</td><td class="num-muted">${n}</td><td class="num-muted" style="text-align:right">${t}</td><td class="num-muted" style="text-align:right">${a}</td><td style="text-align:center"><span class="badge ${f?'ok':'miss'}">${f?'달성':'미달'}</span></td></tr>`).join('');
     dailyTableBody.innerHTML=renderCostRows(rows);
     buildCostChart('dailyChart','dailyInner','dailyLegend','dailyAxisLeft','dailyAxisRight',rows,targets,'전체 물동량',scroll);
     renderUnitSection();
