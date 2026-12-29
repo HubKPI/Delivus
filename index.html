@@ -486,12 +486,46 @@
       allHeroInner.style.width=scroll?Math.max(allHeroInner.parentElement.clientWidth,comb.length*82)+'px':'100%';
       allHeroLegend.innerHTML=`<span class="legend-item"><span class="swatch-line" style="background:${P.lh}"></span>간선</span><span class="legend-item"><span class="swatch-line" style="background:${P.lb}"></span>도급</span><span class="legend-item"><span class="swatch-bar"></span>물량</span>`;
       if(charts.hero) charts.hero.destroy();
+      const showLh = currentAllSubTab !== 'labor';
+      const showLb = currentAllSubTab !== 'linehaul';
+      const showVol = currentAllSubTab === 'volume';
+      const lhSeries = comb.map(d => !showLh ? null : (currentAllSubTab === 'linehaul' ? d.dayLh : d.linehaul));
+      const lbSeries = comb.map(d => !showLb ? null : (currentAllSubTab === 'labor' ? d.dawnLb : d.labor));
+      const maxHeroCost = Math.max(
+        680,
+        ...lhSeries.filter(v => v != null),
+        ...lbSeries.filter(v => v != null)
+      ) + 150;
+      const heroDs = (label, data, col, align) => ({
+        label,
+        data,
+        type:'line',
+        borderColor:col,
+        backgroundColor:col,
+        pointRadius:3.5,
+        tension:.35,
+        yAxisID:'yCost',
+        spanGaps:true,
+        datalabels:{
+          display:c=>c.dataset.data[c.dataIndex]!=null,
+          clip:false,
+          align,
+          anchor:align==='bottom'?'start':'end',
+          color:col,
+          backgroundColor:'rgba(255,255,255,.95)',
+          borderRadius:4,
+          padding:2,
+          font:{weight:'bold',size:10.5},
+          formatter:v=>'₩'+Number(v).toFixed(1)
+        }
+      });
       const hc=charts.hero=new Chart(allHeroChart,{type:'bar',data:{labels:comb.map(d=>d.date),datasets:[
-        {label:'간선',data:comb.map(d=>currentAllSubTab==='labor'?null:currentAllSubTab==='linehaul'?d.dayLh:d.linehaul),type:'line',borderColor:P.lh,yAxisID:'yCost',spanGaps:true,datalabels:{display:false}},
-        {label:'도급',data:comb.map(d=>currentAllSubTab==='linehaul'?null:currentAllSubTab==='labor'?d.dawnLb:d.labor),type:'line',borderColor:P.lb,yAxisID:'yCost',spanGaps:true,datalabels:{display:false}},
-        {label:'물량',data:comb.map(d=>d.vol),backgroundColor:P.volSum,yAxisID:'yVol',datalabels:{display:currentAllSubTab==='volume',color:'#1e3a5f',font:{weight:'bold',size:10}}}
-      ]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{x:{ticks:{autoSkip:false}},yVol:{position:'left',beginAtZero:true,ticks:{color:'transparent'}},yCost:{position:'right',beginAtZero:true,ticks:{color:'transparent'},grid:{drawOnChartArea:false}}}}});
-      drawAxes(hc,'allHeroAxisLeft','allHeroAxisRight',true,currentAllSubTab!=='volume');
+        heroDs('간선',lhSeries,P.lh,'top'),
+        heroDs('도급',lbSeries,P.lb,'bottom'),
+        {label:'물량',data:comb.map(d=>d.vol),backgroundColor:P.volSum,borderColor:'rgba(71,85,105,.85)',borderWidth:1,yAxisID:'yVol',datalabels:{display:showVol,anchor:'end',align:'top',color:'#1e3a5f',backgroundColor:'rgba(255,255,255,.92)',borderRadius:4,padding:2,font:{weight:'bold',size:10},formatter:v=>Number(v).toLocaleString()}}
+      ]},options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:24,bottom:6,left:10,right:10}},plugins:{legend:{display:false}},scales:{x:{ticks:{autoSkip:false,maxRotation:scroll?45:0}},yVol:{position:'left',beginAtZero:true,ticks:{color:'transparent'}},yCost:{position:'right',beginAtZero:true,suggestedMax:maxHeroCost,ticks:{color:'transparent'},grid:{drawOnChartArea:false}}}}});
+      drawAxes(hc,'allHeroAxisLeft','allHeroAxisRight',true,!showVol);
+      allHeroInner.parentElement.onscroll=()=>drawAxes(hc,'allHeroAxisLeft','allHeroAxisRight',true,!showVol);
       allDayMeta.textContent=`물량 ${dayS.vol.toLocaleString()}건 · 간선 ₩${dayS.lhCost.toLocaleString()} · 도급 ₩${dayS.lbCost.toLocaleString()}`;
       allDawnMeta.textContent=`물량 ${dawnS.vol.toLocaleString()}건 · 간선 ₩${dawnS.lhCost.toLocaleString()} · 도급 ₩${dawnS.lbCost.toLocaleString()}`;
       buildCostChart('allDayChart','allDayInner','allDayLegend','allDayAxisLeft','allDayAxisRight',dayR,shiftCache.day.targets,'당일 물량',scroll);
