@@ -191,7 +191,12 @@
           </div>
           <div class="split-table-box">
             <p class="sub-caption">당일 일별 집계</p>
-            <div class="panel-scroll"><table class="cost-table"><thead><tr><th style="text-align:left">일자</th><th style="text-align:right">물량</th><th style="text-align:right">일간 간선</th><th style="text-align:right">건당 간선</th><th style="text-align:right">일간 도급</th><th style="text-align:right">건당 도급</th></tr></thead><tbody id="allDayTableBody"></tbody></table></div>
+            <div class="panel-scroll">
+              <table class="cost-table">
+                <thead><tr><th style="text-align:left">일자</th><th style="text-align:right">물량</th><th style="text-align:right">일간 간선</th><th style="text-align:right">건당 간선</th><th style="text-align:right">일간 도급</th><th style="text-align:right">건당 도급</th></tr></thead>
+                <tbody id="allDayTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -212,7 +217,12 @@
           </div>
           <div class="split-table-box">
             <p class="sub-caption">새벽 일별 집계</p>
-            <div class="panel-scroll"><table class="cost-table"><thead><tr><th style="text-align:left">일자</th><th style="text-align:right">물량</th><th style="text-align:right">일간 간선</th><th style="text-align:right">건당 간선</th><th style="text-align:right">일간 도급</th><th style="text-align:right">건당 도급</th></tr></thead><tbody id="allDawnTableBody"></tbody></table></div>
+            <div class="panel-scroll">
+              <table class="cost-table">
+                <thead><tr><th style="text-align:left">일자</th><th style="text-align:right">물량</th><th style="text-align:right">일간 간선</th><th style="text-align:right">건당 간선</th><th style="text-align:right">일간 도급</th><th style="text-align:right">건당 도급</th></tr></thead>
+                <tbody id="allDawnTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -562,7 +572,8 @@
       const scrollAll=p==='monthly'||dayR.length>10;
       buildCostChart('allDayChart','allDayInner','allDayLegend','allDayAxisLeft','allDayAxisRight',dayR,shiftCache.day.targets,'당일 물량',scrollAll);
       buildCostChart('allDawnChart','allDawnInner','allDawnLegend','allDawnAxisLeft','allDawnAxisRight',dawnR,shiftCache.dawn.targets,'새벽 물량',scrollAll);
-      allDayTableBody.innerHTML=renderCostRows(dayR); allDawnTableBody.innerHTML=renderCostRows(dawnR);
+      allDayTableBody.innerHTML=renderCostRows(dayR);
+      allDawnTableBody.innerHTML=renderCostRows(dawnR);
       return;
     }
     const {targets}=shiftCache[currentShift], rows=rowsFor(currentShift,p), s=summarize(rows);
