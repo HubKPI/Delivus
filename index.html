@@ -93,6 +93,8 @@
     .legend-item { display:inline-flex; align-items:center; gap:5px; font-weight:600; color:#334155; }
     .swatch-line { width:20px; height:8px; border-radius:2px; display:inline-block; }
     .swatch-bar { width:20px; height:10px; border-radius:2px; border:1px solid rgba(71,85,105,.85); background:rgba(71,85,105,.42); display:inline-block; }
+    .swatch-bar.day { border-color:rgba(37,99,235,.85); background:rgba(37,99,235,.52); }
+    .swatch-bar.dawn { border-color:rgba(13,148,136,.85); background:rgba(13,148,136,.45); }
     .chart-body-dock { flex:1; min-height:0; min-width:0; display:flex; }
     .axis-dock { flex-shrink:0; background:#fff; }
     .axis-dock.left { width:62px; border-right:1px solid #e2e8f0; }
@@ -530,11 +532,13 @@
       const comb=Object.values(map).map(x=>{ const v=x.dayVol+x.dawnVol; return {...x,vol:v,linehaul:v&&x.lh?+(x.lh/v).toFixed(1):null,labor:v&&x.lb?+(x.lb/v).toFixed(1):null}; });
       const scroll=(p==='monthly'&&dow==='ALL')||comb.length>10;
       allHeroInner.style.width=scroll?Math.max(allHeroInner.parentElement.clientWidth,comb.length*82)+'px':'100%';
-      allHeroLegend.innerHTML=`<span class="legend-item"><span class="swatch-line" style="background:${P.lh}"></span>간선</span><span class="legend-item"><span class="swatch-line" style="background:${P.lb}"></span>도급</span><span class="legend-item"><span class="swatch-bar"></span>물량</span>`;
+      const showLh = currentAllSubTab !== 'labor' && currentAllSubTab !== 'volume';
+      const showLb = currentAllSubTab !== 'linehaul' && currentAllSubTab !== 'volume';
+      const showVolBars = currentAllSubTab === 'volume';
+      allHeroLegend.innerHTML = showVolBars
+        ? `<span class="legend-item"><span class="swatch-bar day"></span>당일 물량</span><span class="legend-item"><span class="swatch-bar dawn"></span>새벽 물량</span><span class="legend-item"><span class="swatch-bar"></span>전체 물량</span>`
+        : `<span class="legend-item"><span class="swatch-line" style="background:${P.lh}"></span>간선</span><span class="legend-item"><span class="swatch-line" style="background:${P.lb}"></span>도급</span><span class="legend-item"><span class="swatch-bar"></span>물량</span>`;
       if(charts.hero) charts.hero.destroy();
-      const showLh = currentAllSubTab !== 'labor';
-      const showLb = currentAllSubTab !== 'linehaul';
-      const showVol = currentAllSubTab === 'volume';
       const lhSeries = comb.map(d => !showLh ? null : (currentAllSubTab === 'linehaul' ? d.dayLh : d.linehaul));
       const lbSeries = comb.map(d => !showLb ? null : (currentAllSubTab === 'labor' ? d.dawnLb : d.labor));
       const maxHeroCost = Math.max(680, ...lhSeries.filter(v => v != null), ...lbSeries.filter(v => v != null)) + 150;
@@ -542,13 +546,21 @@
         label, data, type:'line', borderColor:col, backgroundColor:col, pointRadius:3.5, tension:.35, yAxisID:'yCost', spanGaps:true,
         datalabels:{ display:c=>c.dataset.data[c.dataIndex]!=null, clip:false, align, anchor:align==='bottom'?'start':'end', color:col, backgroundColor:'rgba(255,255,255,.95)', borderRadius:4, padding:2, font:{weight:'bold',size:10.5}, formatter:v=>'₩'+Number(v).toFixed(1) }
       });
+      const volLabelCfg = { display:true, anchor:'end', align:'top', color:'#1e3a5f', backgroundColor:'rgba(255,255,255,.92)', borderRadius:4, padding:2, font:{weight:'bold',size:9.5}, formatter:v=>Number(v).toLocaleString() };
+      const volDatasets = showVolBars
+        ? [
+            {label:'당일 물량',data:comb.map(d=>d.dayVol),backgroundColor:P.volDay,borderColor:'rgba(37,99,235,.85)',borderWidth:1,yAxisID:'yVol',datalabels:volLabelCfg},
+            {label:'새벽 물량',data:comb.map(d=>d.dawnVol),backgroundColor:P.volDawn,borderColor:'rgba(13,148,136,.85)',borderWidth:1,yAxisID:'yVol',datalabels:volLabelCfg},
+            {label:'전체 물량',data:comb.map(d=>d.vol),backgroundColor:P.volSum,borderColor:'rgba(71,85,105,.85)',borderWidth:1,yAxisID:'yVol',datalabels:volLabelCfg}
+          ]
+        : [{label:'물량',data:comb.map(d=>d.vol),backgroundColor:P.volSum,borderColor:'rgba(71,85,105,.85)',borderWidth:1,yAxisID:'yVol',datalabels:{display:false}}];
       const hc=charts.hero=new Chart(allHeroChart,{type:'bar',data:{labels:comb.map(d=>d.date),datasets:[
         heroDs('간선',lhSeries,P.lh,'top'),
         heroDs('도급',lbSeries,P.lb,'bottom'),
-        {label:'물량',data:comb.map(d=>d.vol),backgroundColor:P.volSum,borderColor:'rgba(71,85,105,.85)',borderWidth:1,yAxisID:'yVol',datalabels:{display:showVol,anchor:'end',align:'top',color:'#1e3a5f',backgroundColor:'rgba(255,255,255,.92)',borderRadius:4,padding:2,font:{weight:'bold',size:10},formatter:v=>Number(v).toLocaleString()}}
-      ]},options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:24,bottom:6,left:10,right:10}},plugins:{legend:{display:false}},scales:{x:{ticks:{autoSkip:false,maxRotation:scroll?45:0}},yVol:{position:'left',beginAtZero:true,ticks:{color:'transparent'}},yCost:{position:'right',beginAtZero:true,suggestedMax:maxHeroCost,ticks:{color:'transparent'},grid:{drawOnChartArea:false}}}}});
-      drawAxes(hc,'allHeroAxisLeft','allHeroAxisRight',true,!showVol);
-      allHeroInner.parentElement.onscroll=()=>drawAxes(hc,'allHeroAxisLeft','allHeroAxisRight',true,!showVol);
+        ...volDatasets
+      ]},options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:24,bottom:6,left:10,right:10}},plugins:{legend:{display:false}},scales:{x:{ticks:{autoSkip:false,maxRotation:scroll?45:0}},yVol:{position:'left',beginAtZero:true,ticks:{color:'transparent'}},yCost:{display:!showVolBars,position:'right',beginAtZero:true,suggestedMax:maxHeroCost,ticks:{color:'transparent'},grid:{drawOnChartArea:false}}}}});
+      drawAxes(hc,'allHeroAxisLeft','allHeroAxisRight',true,!showVolBars);
+      allHeroInner.parentElement.onscroll=()=>drawAxes(hc,'allHeroAxisLeft','allHeroAxisRight',true,!showVolBars);
       return;
     }
     const {targets}=shiftCache[currentShift], rows=rowsFor(currentShift,p,dow);
