@@ -137,11 +137,6 @@
           <option value="monthly" selected>월간 누적</option>
           <option value="w1">1주차</option><option value="w2">2주차</option><option value="w3">3주차</option><option value="w4">4주차</option><option value="w5">5주차</option>
         </select>
-        <select id="weekdaySelect" class="period-select weekday-sync" onchange="syncWeekdaySelect(this.value)">
-          <option value="ALL" selected>전체 요일</option>
-          <option value="월">월요일</option><option value="화">화요일</option><option value="수">수요일</option>
-          <option value="목">목요일</option><option value="금">금요일</option><option value="토">토요일</option><option value="일">일요일</option>
-        </select>
       </div>
       <button class="refresh-btn" onclick="syncAllSheets(true)">새로고침</button>
     </div>
@@ -154,7 +149,7 @@
       <div class="all-hero-header">
         <h2>일별 전체 비교 — 통합</h2>
         <div class="panel-controls">
-          <select class="chart-weekday-select weekday-sync" onchange="syncWeekdaySelect(this.value)">
+          <select id="allChartWeekdaySelect" class="chart-weekday-select" onchange="onChartWeekdayChange(this.value)">
             <option value="ALL" selected>전체 요일</option>
             <option value="월">월요일</option><option value="화">화요일</option><option value="수">수요일</option>
             <option value="목">목요일</option><option value="금">금요일</option><option value="토">토요일</option><option value="일">일요일</option>
@@ -238,7 +233,7 @@
       <div class="panel-header">
         <h2>일별 물동량 &amp; 건당 단가 추이</h2>
         <div class="panel-controls">
-          <select class="chart-weekday-select weekday-sync" onchange="syncWeekdaySelect(this.value)">
+          <select id="dailyChartWeekdaySelect" class="chart-weekday-select" onchange="onChartWeekdayChange(this.value)">
             <option value="ALL" selected>전체 요일</option>
             <option value="월">월요일</option><option value="화">화요일</option><option value="수">수요일</option>
             <option value="목">목요일</option><option value="금">금요일</option><option value="토">토요일</option><option value="일">일요일</option>
@@ -296,7 +291,7 @@
   const P = { lh:'#a61c47', lb:'#b86b14', volDay:'rgba(37,99,235,.52)', volDawn:'rgba(13,148,136,.45)', volSum:'rgba(71,85,105,.42)' };
   const DOW_NAMES = ['일','월','화','수','목','금','토'];
 
-  let currentShift = 'day', currentAllSubTab = 'all', currentWeekday = 'ALL', charts = {};
+  let currentShift = 'day', currentAllSubTab = 'all', chartWeekday = 'ALL', charts = {};
   const shiftCache = {
     day: { targets:{ontime:98,misload:.004,upph:111.5,linehaul:350,labor:178}, dailyData:[
       {week:'w1',dKey:'26-12-01',date:'12-01 (화)',vol:33155,linehaul:392.4,labor:163.2,lhCost:13009200,lbCost:5412000,hours:272,upphVal:121.9},
@@ -357,10 +352,11 @@
   const lbCost = d => d.lbCost>0 ? Math.round(d.lbCost) : (d.labor && d.vol ? Math.round(d.labor*d.vol) : 0);
   const fmtDate = d => d.date.includes('(토)')?`<strong class="date-sat">${d.date}</strong>`:d.date.includes('(일)')?`<strong class="date-sun">${d.date}</strong>`:`<span class="num-muted">${d.date}</span>`;
 
-  function syncWeekdaySelect(val){
-    currentWeekday = val || 'ALL';
-    document.querySelectorAll('.weekday-sync').forEach(el => { el.value = currentWeekday; });
-    renderAll();
+  function onChartWeekdayChange(val){
+    chartWeekday = val || 'ALL';
+    if (dailyChartWeekdaySelect) dailyChartWeekdaySelect.value = chartWeekday;
+    if (allChartWeekdaySelect) allChartWeekdaySelect.value = chartWeekday;
+    renderChartsOnly();
   }
 
   function getRankGradientColors(count){
@@ -463,9 +459,8 @@
     renderAll();
   }
 
-  const rowsFor = (sk,p) => {
+  const rowsFor = (sk,p,dow='ALL') => {
     const ym=`${yearSelect.value}-${monthSelect.value}`;
-    const dow=currentWeekday;
     let list=(shiftCache[sk].dailyData||[]).filter(d=>ymOf(d.dKey)===ym&&d.vol>0);
     if (p!=='monthly') list=list.filter(d=>d.week===p);
     if (dow!=='ALL') list=list.filter(d=>dowOf(d)===dow);
@@ -512,19 +507,17 @@
     allView.style.display=s==='all'?'flex':'none'; mainGrid.style.display=s==='all'?'none':'flex';
     renderAll();
   }
-  function switchAllSubTab(t){ currentAllSubTab=t; ['all','linehaul','labor','volume'].forEach(k=>document.getElementById('subtab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('active',k===t)); renderAll(); }
+  function switchAllSubTab(t){ currentAllSubTab=t; ['all','linehaul','labor','volume'].forEach(k=>document.getElementById('subtab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('active',k===t)); renderChartsOnly(); }
 
-  function renderAll(){
-    const p=weekSelect.value, dow=currentWeekday, scroll=(p==='monthly'&&dow==='ALL')||rowsFor('day',p).length>10;
-    const wt={monthly:'월간 누적',w1:'1주차',w2:'2주차',w3:'3주차',w4:'4주차',w5:'5주차'}[p] + (dow==='ALL'?'':` · ${dow}요일`);
+  function renderChartsOnly(){
+    const p=weekSelect.value, dow=chartWeekday;
     if(currentShift==='all'){
-      const dayR=rowsFor('day',p), dawnR=rowsFor('dawn',p), dayS=summarize(dayR), dawnS=summarize(dawnR);
+      const dayR=rowsFor('day',p,dow), dawnR=rowsFor('dawn',p,dow);
       const map={};
       dayR.forEach(d=>map[d.dKey]={date:d.date,dayVol:d.vol,dawnVol:0,dayLh:d.linehaul,dawnLh:null,dayLb:d.labor,dawnLb:null,lh:lhCost(d),lb:lbCost(d)});
       dawnR.forEach(d=>{ const m=map[d.dKey]||(map[d.dKey]={date:d.date,dayVol:0,dawnVol:0,dayLh:null,dawnLh:null,dayLb:null,dawnLb:null,lh:0,lb:0}); m.dawnVol=d.vol; m.dawnLh=d.linehaul; m.dawnLb=d.labor; m.lh+=lhCost(d); m.lb+=lbCost(d); });
       const comb=Object.values(map).map(x=>{ const v=x.dayVol+x.dawnVol; return {...x,vol:v,linehaul:v&&x.lh?+(x.lh/v).toFixed(1):null,labor:v&&x.lb?+(x.lb/v).toFixed(1):null}; });
-      const totV=comb.reduce((s,d)=>s+d.vol,0), totLh=comb.reduce((s,d)=>s+d.lh,0), totLb=comb.reduce((s,d)=>s+d.lb,0);
-      kpiCards.innerHTML=[['총 처리 물량',totV.toLocaleString()+' 건',wt],['당일/새벽',`${dayS.vol.toLocaleString()} / ${dawnS.vol.toLocaleString()}`,'주·야'],['전체 간선비','₩'+totLh.toLocaleString(),wt],['통합 간선단가',(totV?totLh/totV:0).toFixed(1)+' 원/건','평균'],['전체 도급비','₩'+totLb.toLocaleString(),wt],['통합 도급단가',(totV?totLb/totV:0).toFixed(1)+' 원/건','평균']].map(([t,v,b])=>`<div class="kpi-card"><div class="kpi-top"><span>${t}</span><span class="badge neutral">${b}</span></div><div class="kpi-body"><div class="kpi-val">${v}</div></div></div>`).join('');
+      const scroll=(p==='monthly'&&dow==='ALL')||comb.length>10;
       allHeroInner.style.width=scroll?Math.max(allHeroInner.parentElement.clientWidth,comb.length*82)+'px':'100%';
       allHeroLegend.innerHTML=`<span class="legend-item"><span class="swatch-line" style="background:${P.lh}"></span>간선</span><span class="legend-item"><span class="swatch-line" style="background:${P.lb}"></span>도급</span><span class="legend-item"><span class="swatch-bar"></span>물량</span>`;
       if(charts.hero) charts.hero.destroy();
@@ -545,10 +538,30 @@
       ]},options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:24,bottom:6,left:10,right:10}},plugins:{legend:{display:false}},scales:{x:{ticks:{autoSkip:false,maxRotation:scroll?45:0}},yVol:{position:'left',beginAtZero:true,ticks:{color:'transparent'}},yCost:{position:'right',beginAtZero:true,suggestedMax:maxHeroCost,ticks:{color:'transparent'},grid:{drawOnChartArea:false}}}}});
       drawAxes(hc,'allHeroAxisLeft','allHeroAxisRight',true,!showVol);
       allHeroInner.parentElement.onscroll=()=>drawAxes(hc,'allHeroAxisLeft','allHeroAxisRight',true,!showVol);
+      return;
+    }
+    const {targets}=shiftCache[currentShift], rows=rowsFor(currentShift,p,dow);
+    const scroll=(p==='monthly'&&dow==='ALL')||rows.length>10;
+    buildCostChart('dailyChart','dailyInner','dailyLegend','dailyAxisLeft','dailyAxisRight',rows,targets,'전체 물동량',scroll);
+  }
+
+  function renderAll(){
+    const p=weekSelect.value;
+    const wt={monthly:'월간 누적',w1:'1주차',w2:'2주차',w3:'3주차',w4:'4주차',w5:'5주차'}[p];
+    if(currentShift==='all'){
+      const dayR=rowsFor('day',p), dawnR=rowsFor('dawn',p), dayS=summarize(dayR), dawnS=summarize(dawnR);
+      const map={};
+      dayR.forEach(d=>map[d.dKey]={date:d.date,dayVol:d.vol,dawnVol:0,dayLh:d.linehaul,dawnLh:null,dayLb:d.labor,dawnLb:null,lh:lhCost(d),lb:lbCost(d)});
+      dawnR.forEach(d=>{ const m=map[d.dKey]||(map[d.dKey]={date:d.date,dayVol:0,dawnVol:0,dayLh:null,dawnLh:null,dayLb:null,dawnLb:null,lh:0,lb:0}); m.dawnVol=d.vol; m.dawnLh=d.linehaul; m.dawnLb=d.labor; m.lh+=lhCost(d); m.lb+=lbCost(d); });
+      const comb=Object.values(map).map(x=>{ const v=x.dayVol+x.dawnVol; return {...x,vol:v,linehaul:v&&x.lh?+(x.lh/v).toFixed(1):null,labor:v&&x.lb?+(x.lb/v).toFixed(1):null}; });
+      const totV=comb.reduce((s,d)=>s+d.vol,0), totLh=comb.reduce((s,d)=>s+d.lh,0), totLb=comb.reduce((s,d)=>s+d.lb,0);
+      kpiCards.innerHTML=[['총 처리 물량',totV.toLocaleString()+' 건',wt],['당일/새벽',`${dayS.vol.toLocaleString()} / ${dawnS.vol.toLocaleString()}`,'주·야'],['전체 간선비','₩'+totLh.toLocaleString(),wt],['통합 간선단가',(totV?totLh/totV:0).toFixed(1)+' 원/건','평균'],['전체 도급비','₩'+totLb.toLocaleString(),wt],['통합 도급단가',(totV?totLb/totV:0).toFixed(1)+' 원/건','평균']].map(([t,v,b])=>`<div class="kpi-card"><div class="kpi-top"><span>${t}</span><span class="badge neutral">${b}</span></div><div class="kpi-body"><div class="kpi-val">${v}</div></div></div>`).join('');
+      renderChartsOnly();
       allDayMeta.textContent=`물량 ${dayS.vol.toLocaleString()}건 · 간선 ₩${dayS.lhCost.toLocaleString()} · 도급 ₩${dayS.lbCost.toLocaleString()}`;
       allDawnMeta.textContent=`물량 ${dawnS.vol.toLocaleString()}건 · 간선 ₩${dawnS.lhCost.toLocaleString()} · 도급 ₩${dawnS.lbCost.toLocaleString()}`;
-      buildCostChart('allDayChart','allDayInner','allDayLegend','allDayAxisLeft','allDayAxisRight',dayR,shiftCache.day.targets,'당일 물량',scroll);
-      buildCostChart('allDawnChart','allDawnInner','allDawnLegend','allDawnAxisLeft','allDawnAxisRight',dawnR,shiftCache.dawn.targets,'새벽 물량',scroll);
+      const scrollAll=p==='monthly'||dayR.length>10;
+      buildCostChart('allDayChart','allDayInner','allDayLegend','allDayAxisLeft','allDayAxisRight',dayR,shiftCache.day.targets,'당일 물량',scrollAll);
+      buildCostChart('allDawnChart','allDawnInner','allDawnLegend','allDawnAxisLeft','allDawnAxisRight',dawnR,shiftCache.dawn.targets,'새벽 물량',scrollAll);
       allDayTableBody.innerHTML=renderCostRows(dayR); allDawnTableBody.innerHTML=renderCostRows(dawnR);
       return;
     }
@@ -565,19 +578,18 @@
     ].map(([t,v,b,c])=>`<div class="kpi-card"><div class="kpi-top"><span>${t}</span><span class="badge ${c}">${b}</span></div><div class="kpi-body"><div class="kpi-val">${v}</div></div></div>`).join('');
     kpiTableBody.innerHTML=[['출차','출차 정시율',targets.ontime+'%',s.ontime.toFixed(1)+'%',ok.on],['품질','오분류·오상차율',fmtMisload(targets.misload)+'%',s.misload.toFixed(3)+'%',ok.mis],['생산성','UPPH',targets.upph,s.upph.toFixed(1),ok.up],['비용','간선 건당',targets.linehaul,s.linehaul.toFixed(1),ok.lh],['비용','도급 건당',targets.labor,s.labor.toFixed(1),ok.lb]].map(([c,n,t,a,f])=>`<tr><td class="num-muted">${c}</td><td class="num-muted">${n}</td><td class="num-muted" style="text-align:right">${t}</td><td class="num-muted" style="text-align:right">${a}</td><td style="text-align:center"><span class="badge ${f?'ok':'miss'}">${f?'달성':'미달'}</span></td></tr>`).join('');
     dailyTableBody.innerHTML=renderCostRows(rows);
-    buildCostChart('dailyChart','dailyInner','dailyLegend','dailyAxisLeft','dailyAxisRight',rows,targets,'전체 물동량',scroll);
+    renderChartsOnly();
     renderUnitSection();
   }
 
   function renderUnitSection(){
     if(currentShift==='all') return;
-    const reg=regionFilter.value, kw=unitSearch.value.trim().toLowerCase(), p=weekSelect.value, dow=currentWeekday, ym=`${yearSelect.value}-${monthSelect.value}`;
+    const reg=regionFilter.value, kw=unitSearch.value.trim().toLowerCase(), p=weekSelect.value, ym=`${yearSelect.value}-${monthSelect.value}`;
     const list=(shiftCache[currentShift].units||[]).map(u=>{
       const entries=Object.entries(u.daily||{}).filter(([k,v])=>{
         const nk=normDate(k);
         if(!nk||ymOf(nk)!==ym||v<=0) return false;
         if(p!=='monthly'&&weekOf(nk)!==p) return false;
-        if(dow!=='ALL'&&dowOf({dKey:nk})!==dow) return false;
         return true;
       });
       return {...u,periodAvg:entries.length?Math.round(entries.reduce((s,[,v])=>s+v,0)/entries.length):u.avg};
