@@ -68,8 +68,9 @@
     .shift-section-banner { padding:9px 14px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; font-weight:800; border-bottom:1px solid #e2e8f0; }
     .day-banner { background:#eff6ff; color:#1e3a8a; }
     .dawn-banner { background:#eef2ff; color:#312e81; }
-    .shift-split-grid { display:grid; grid-template-columns:1.45fr 1fr; gap:12px; padding:12px 14px; height:365px; }
-    .split-chart-box, .split-table-box { display:flex; flex-direction:column; min-height:0; }
+    .shift-split-grid { display:grid; grid-template-columns:1fr; gap:12px; padding:12px 14px; }
+    .split-chart-box { display:flex; flex-direction:column; min-height:0; height:320px; }
+    .split-table-box { display:flex; flex-direction:column; min-height:0; height:260px; }
     .sub-caption { margin:0 0 5px; font-size:12px; color:var(--muted); }
 
     .panel-scroll { flex:1; min-height:0; overflow:auto; border:1px solid var(--border); border-radius:6px; }
@@ -193,7 +194,7 @@
             <p class="sub-caption">당일 일별 집계</p>
             <div class="panel-scroll">
               <table class="cost-table">
-                <thead><tr><th style="text-align:left">일자</th><th style="text-align:right">물량</th><th style="text-align:right">일간 간선</th><th style="text-align:right">건당 간선</th><th style="text-align:right">일간 도급</th><th style="text-align:right">건당 도급</th></tr></thead>
+                <thead><tr><th style="text-align:left;width:16%">일자</th><th style="text-align:right;width:15%">물량</th><th style="text-align:right;width:18%">일간 간선</th><th style="text-align:right;width:15%">건당 간선</th><th style="text-align:right;width:20%">일간 도급</th><th style="text-align:right;width:16%">건당 도급</th></tr></thead>
                 <tbody id="allDayTableBody"></tbody>
               </table>
             </div>
@@ -219,10 +220,22 @@
             <p class="sub-caption">새벽 일별 집계</p>
             <div class="panel-scroll">
               <table class="cost-table">
-                <thead><tr><th style="text-align:left">일자</th><th style="text-align:right">물량</th><th style="text-align:right">일간 간선</th><th style="text-align:right">건당 간선</th><th style="text-align:right">일간 도급</th><th style="text-align:right">건당 도급</th></tr></thead>
+                <thead><tr><th style="text-align:left;width:16%">일자</th><th style="text-align:right;width:15%">물량</th><th style="text-align:right;width:18%">일간 간선</th><th style="text-align:right;width:15%">건당 간선</th><th style="text-align:right;width:20%">일간 도급</th><th style="text-align:right;width:16%">건당 도급</th></tr></thead>
                 <tbody id="allDawnTableBody"></tbody>
               </table>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" style="height:420px;">
+        <div class="panel-header"><h2>일별 물동량 및 간선·도급비 상세 (전체 합산)</h2></div>
+        <div class="panel-content">
+          <div class="panel-scroll">
+            <table class="cost-table">
+              <thead><tr><th style="text-align:left;width:16%">일자</th><th style="text-align:right;width:15%">물량</th><th style="text-align:right;width:18%">일간 간선</th><th style="text-align:right;width:15%">건당 간선</th><th style="text-align:right;width:20%">일간 도급</th><th style="text-align:right;width:16%">건당 도급</th></tr></thead>
+              <tbody id="allCombinedTableBody"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -574,6 +587,7 @@
       buildCostChart('allDawnChart','allDawnInner','allDawnLegend','allDawnAxisLeft','allDawnAxisRight',dawnR,shiftCache.dawn.targets,'새벽 물량',scrollAll);
       allDayTableBody.innerHTML=renderCostRows(dayR);
       allDawnTableBody.innerHTML=renderCostRows(dawnR);
+      allCombinedTableBody.innerHTML=renderCostRows(comb.map(x=>({date:x.date,vol:x.vol,lhCost:x.lh,linehaul:x.linehaul,lbCost:x.lb,labor:x.labor})));
       return;
     }
     const {targets}=shiftCache[currentShift], rows=rowsFor(currentShift,p), s=summarize(rows);
