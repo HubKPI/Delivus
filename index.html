@@ -134,8 +134,24 @@
         <button id="btnAll" class="shift-btn" onclick="switchShift('all')">전체</button>
       </div>
       <div class="period-select-group">
-        <select id="yearSelect" class="period-select" onchange="renderAll()"><option value="2026" selected>2026년</option></select>
-        <select id="monthSelect" class="period-select" onchange="renderAll()"><option value="12" selected>12월</option></select>
+        <select id="yearSelect" class="period-select" onchange="renderAll()">
+          <option value="2026">2026년</option>
+          <option value="2027" selected>2027년</option>
+        </select>
+        <select id="monthSelect" class="period-select" onchange="renderAll()">
+          <option value="01" selected>1월</option>
+          <option value="02">2월</option>
+          <option value="03">3월</option>
+          <option value="04">4월</option>
+          <option value="05">5월</option>
+          <option value="06">6월</option>
+          <option value="07">7월</option>
+          <option value="08">8월</option>
+          <option value="09">9월</option>
+          <option value="10">10월</option>
+          <option value="11">11월</option>
+          <option value="12">12월</option>
+        </select>
         <select id="weekSelect" class="period-select" onchange="renderAll()">
           <option value="monthly" selected>월간 누적</option>
           <option value="w1">1주차</option><option value="w2">2주차</option><option value="w3">3주차</option><option value="w4">4주차</option><option value="w5">5주차</option>
@@ -352,7 +368,7 @@
     return m ? `${yearSelect.value.slice(-2)}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}` : '';
   };
   const weekOf = k => { const d=+k.slice(6,8); return d<=6?'w1':d<=13?'w2':d<=20?'w3':d<=27?'w4':'w5'; };
-  const ymOf = k => { const m=String(k||'').match(/^(\d{2})-(\d{2})-/); return m?`20${m[1]}-${m[2]}`:'2026-12'; };
+  const ymOf = k => { const m=String(k||'').match(/^(\d{2})-(\d{2})-/); return m?`20${m[1]}-${m[2]}`:'2027-01'; };
   const dowOf = d => {
     const m = String(d?.date || '').match(/\(([월화수목금토일])\)/);
     if (m) return m[1];
@@ -462,10 +478,21 @@
 
   async function syncAllSheets(force=false){
     syncStatus.className='sync-badge'; syncStatus.textContent='● 동기화 중';
+    const year = yearSelect.value;
     const ok = (await Promise.all(['day','dawn'].map(async sk=>{
-      const key='hub_kpi_cache_'+sk;
+      const key=`hub_kpi_cache_${sk}_${year}`;
       if(!force){ try{ const c=JSON.parse(sessionStorage.getItem(key)||'null'); if(c&&Date.now()-c.ts<TTL){ applyPayload(sk,c.data); return true; } }catch(_){} }
-      try{ const r=await fetch(`${API_URLS[sk]}?compact=1&_t=${Date.now()}`,{cache:'no-store'}); const j=await r.json(); applyPayload(sk,j); sessionStorage.setItem(key,JSON.stringify({ts:Date.now(),data:j})); return true; }catch(_){ return false; }
+      try{
+        const url = new URL(API_URLS[sk]);
+        url.searchParams.set('compact', '1');
+        url.searchParams.set('year', year);
+        url.searchParams.set('_t', String(Date.now()));
+        const r=await fetch(url.toString(),{cache:'no-store'});
+        const j=await r.json();
+        applyPayload(sk,j);
+        sessionStorage.setItem(key,JSON.stringify({ts:Date.now(),data:j}));
+        return true;
+      }catch(_){ return false; }
     }))).filter(Boolean).length;
     syncStatus.className = ok?'sync-badge live':'sync-badge err';
     syncStatus.textContent = ok?`● 실시간 연동 (${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})})`:'● 캐시 표시 중';
