@@ -134,24 +134,11 @@
         <button id="btnAll" class="shift-btn" onclick="switchShift('all')">전체</button>
       </div>
       <div class="period-select-group">
-        <select id="yearSelect" class="period-select" onchange="renderAll()">
+        <select id="yearSelect" class="period-select" onchange="onYearChange()">
           <option value="2026">2026년</option>
           <option value="2027" selected>2027년</option>
         </select>
-        <select id="monthSelect" class="period-select" onchange="renderAll()">
-          <option value="01" selected>1월</option>
-          <option value="02">2월</option>
-          <option value="03">3월</option>
-          <option value="04">4월</option>
-          <option value="05">5월</option>
-          <option value="06">6월</option>
-          <option value="07">7월</option>
-          <option value="08">8월</option>
-          <option value="09">9월</option>
-          <option value="10">10월</option>
-          <option value="11">11월</option>
-          <option value="12">12월</option>
-        </select>
+        <select id="monthSelect" class="period-select" onchange="renderAll()"></select>
         <select id="weekSelect" class="period-select" onchange="renderAll()">
           <option value="monthly" selected>월간 누적</option>
           <option value="w1">1주차</option><option value="w2">2주차</option><option value="w3">3주차</option><option value="w4">4주차</option><option value="w5">5주차</option>
@@ -368,7 +355,7 @@
     return m ? `${yearSelect.value.slice(-2)}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}` : '';
   };
   const weekOf = k => { const d=+k.slice(6,8); return d<=6?'w1':d<=13?'w2':d<=20?'w3':d<=27?'w4':'w5'; };
-  const ymOf = k => { const m=String(k||'').match(/^(\d{2})-(\d{2})-/); return m?`20${m[1]}-${m[2]}`:'2027-01'; };
+  const ymOf = k => { const m=String(k||'').match(/^(\d{2})-(\d{2})-/); return m?`20${m[1]}-${m[2]}`:''; };
   const dowOf = d => {
     const m = String(d?.date || '').match(/\(([월화수목금토일])\)/);
     if (m) return m[1];
@@ -380,6 +367,47 @@
   const lhCost = d => d.lhCost>0 ? Math.round(d.lhCost) : (d.linehaul && d.vol ? Math.round(d.linehaul*d.vol) : 0);
   const lbCost = d => d.lbCost>0 ? Math.round(d.lbCost) : (d.labor && d.vol ? Math.round(d.labor*d.vol) : 0);
   const fmtDate = d => d.date.includes('(토)')?`<strong class="date-sat">${d.date}</strong>`:d.date.includes('(일)')?`<strong class="date-sun">${d.date}</strong>`:`<span class="num-muted">${d.date}</span>`;
+
+  function getAvailableMonthsForYear(year){
+    const months = new Set();
+    ['day', 'dawn'].forEach(sk => {
+      (shiftCache[sk].dailyData || []).forEach(d => {
+        if (d.vol > 0) {
+          const ym = ymOf(d.dKey);
+          if (ym.startsWith(year + '-')) months.add(ym.slice(5, 7));
+        }
+      });
+      (shiftCache[sk].units || []).forEach(u => {
+        Object.entries(u.daily || {}).forEach(([k, v]) => {
+          const nk = normDate(k);
+          const ym = ymOf(nk);
+          if (v > 0 && ym.startsWith(year + '-')) months.add(ym.slice(5, 7));
+        });
+      });
+    });
+    return Array.from(months).sort();
+  }
+
+  function syncMonthOptions(preferredMonth){
+    const year = yearSelect.value;
+    const months = getAvailableMonthsForYear(year);
+    const prev = preferredMonth || monthSelect.value;
+
+    if (!months.length) {
+      monthSelect.innerHTML = `<option value="01" selected>1월 (데이터 없음)</option>`;
+      return;
+    }
+
+    const targetMonth = months.includes(prev) ? prev : months[months.length - 1];
+    monthSelect.innerHTML = months
+      .map(m => `<option value="${m}">${Number(m)}월</option>`)
+      .join('');
+    monthSelect.value = targetMonth;
+  }
+
+  async function onYearChange(){
+    await syncAllSheets(false);
+  }
 
   function onChartWeekdayChange(val){
     chartWeekday = val || 'ALL';
@@ -496,6 +524,7 @@
     }))).filter(Boolean).length;
     syncStatus.className = ok?'sync-badge live':'sync-badge err';
     syncStatus.textContent = ok?`● 실시간 연동 (${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})})`:'● 캐시 표시 중';
+    syncMonthOptions();
     renderAll();
   }
 
@@ -652,7 +681,7 @@
     charts.unit=new Chart(unitChart,{type:'bar',data:{labels:list.map(u=>u.name),datasets:[{data:list.map(u=>u.periodAvg),backgroundColor:colors.bg,borderColor:colors.border,borderWidth:1,borderRadius:4,datalabels:{display:false}}]},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:4,right:10,bottom:2}},plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9.5},maxRotation:45,minRotation:45,autoSkip:false,padding:1}},y:{beginAtZero:true,ticks:{font:{size:9.5},callback:v=>'₩'+Number(v).toLocaleString()}}}}});
   }
 
-  function unlock(){ authGate.style.display='none'; appRoot.style.display='block'; renderAll(); syncAllSheets(false); }
+  function unlock(){ authGate.style.display='none'; appRoot.style.display='block'; syncMonthOptions('12'); renderAll(); syncAllSheets(false); }
   authForm.onsubmit=e=>{ e.preventDefault(); if(authInput.value.trim()===PASSCODE){ sessionStorage.setItem(AUTH_KEY,'1'); unlock(); } else authErr.textContent='비밀번호가 올바르지 않습니다.'; };
   window.onresize=()=>{ if(appRoot.style.display!=='none') renderAll(); };
   sessionStorage.getItem(AUTH_KEY)==='1'?unlock():authInput.focus();
