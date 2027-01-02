@@ -303,7 +303,11 @@
     day: 'https://script.google.com/macros/s/AKfycbwS3YsVc5XtaJ5qgcsu1nXwOW9EtYs-2XYlhCKL-DdTjntft_RSTE6ej6tk2AqJzhmCDQ/exec',
     dawn: 'https://script.google.com/macros/s/AKfycbyD96pCicDoeXCykKfNdNr1PvvR2rGAzL3Y6a9Zj-D1Cr6h6DJDswkgV6lcn01SmK7J/exec'
   };
-  const SHIFT_COLS = { day:{hours:30,upph:31,lbCost:32,lbUnit:33}, dawn:{hours:29,upph:30,lbCost:31,lbUnit:32} };
+  // 이형 열 삭제 후 자동 집계/산출 열(AR=43, AS=44, AT=45, AU=46) 0-based 인덱스
+  const SHIFT_COLS = {
+    day:  { hours:43, upph:44, lbCost:45, lbUnit:46 },
+    dawn: { hours:43, upph:44, lbCost:45, lbUnit:46 }
+  };
   const P = { lh:'#a61c47', lb:'#b86b14', volDay:'rgba(37,99,235,.52)', volDawn:'rgba(13,148,136,.45)', volSum:'rgba(71,85,105,.42)' };
   const DOW_NAMES = ['일','월','화','수','목','금','토'];
 
